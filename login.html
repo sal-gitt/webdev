@@ -5,77 +5,151 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Simple Login</title>
   <style>
+    /* Mountain Forest Palette */
+    :root {
+      --deep-pine-green: #2C5F2D;
+      --moss-green: #97BC62;
+      --rock-gray: #8D8D92;
+      --sky-blue: #6CA0DC;
+      --snow-white: #F1F1F2;
+    }
+
+    /* Full page with subtle mountain-gradient background */
     body {
-      font-family: Arial, sans-serif;
-      padding: 20px;
-      max-width: 400px;
-      margin: 40px auto;
-      background: #fff;
-      color: #333;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, var(--sky-blue) 0%, var(--moss-green) 70%);
+      background-repeat: no-repeat;
+      background-size: cover;
+      color: var(--deep-pine-green);
+    }
+
+    /* Translucent login container */
+    .login-container {
+      background: rgba(241, 241, 242, 0.85); /* snow-white with opacity */
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(44, 95, 45, 0.4);
+      padding: 30px 40px;
+      width: 360px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(44, 95, 45, 0.3);
     }
 
     h2 {
-      margin-bottom: 20px;
+      margin-bottom: 25px;
       text-align: center;
+      font-weight: 700;
+      font-size: 2rem;
+      color: var(--deep-pine-green);
+      text-shadow: 1px 1px 2px rgba(140, 180, 120, 0.6);
     }
 
     label {
       display: block;
-      margin: 15px 0 5px;
+      margin: 15px 0 6px;
+      font-weight: 600;
+      color: var(--deep-pine-green);
+      user-select: none;
     }
 
     input[type="text"],
     input[type="date"] {
       width: 100%;
-      padding: 8px;
+      padding: 10px 12px;
       box-sizing: border-box;
-      border: 1px solid #aaa;
-      border-radius: 4px;
+      border: 2px solid var(--moss-green);
+      border-radius: 6px;
+      font-size: 1rem;
+      color: var(--deep-pine-green);
+      background: var(--snow-white);
+      transition: border-color 0.3s ease;
+      outline-offset: 2px;
+    }
+
+    input[type="text"]:focus,
+    input[type="date"]:focus {
+      border-color: var(--deep-pine-green);
+      box-shadow: 0 0 8px var(--moss-green);
+      background: #fcfff5;
     }
 
     .user-type {
-      margin-bottom: 20px;
+      margin-bottom: 25px;
       text-align: center;
+      color: var(--deep-pine-green);
+      font-weight: 600;
     }
 
     .user-type label {
       margin: 0 15px;
       cursor: pointer;
+      user-select: none;
+      font-size: 1rem;
+    }
+
+    .user-type input[type="radio"] {
+      margin-right: 6px;
+      accent-color: var(--deep-pine-green);
+      cursor: pointer;
     }
 
     button {
       width: 100%;
-      padding: 10px;
-      background: #007bff;
+      padding: 12px;
+      background: var(--deep-pine-green);
       border: none;
-      color: white;
-      font-size: 16px;
-      border-radius: 4px;
+      color: var(--snow-white);
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-radius: 8px;
       cursor: pointer;
+      box-shadow: 0 6px 12px rgba(44, 95, 45, 0.5);
+      transition: background-color 0.3s ease, box-shadow 0.3s ease;
+      user-select: none;
     }
 
     button:hover {
-      background: #0056b3;
+      background: var(--moss-green);
+      box-shadow: 0 8px 20px rgba(151, 188, 98, 0.7);
+    }
+
+    button:active {
+      transform: translateY(2px);
+    }
+
+    /* Responsive tweak */
+    @media (max-width: 400px) {
+      .login-container {
+        width: 90vw;
+        padding: 25px 20px;
+      }
     }
   </style>
 </head>
 <body>
-  <h2>Login</h2>
+  <div class="login-container">
+    <h2>Login</h2>
 
-  <div class="user-type">
-    <label><input type="radio" name="userType" value="student" checked /> Student</label>
-    <label><input type="radio" name="userType" value="teacher" /> Teacher</label>
+    <div class="user-type">
+      <label><input type="radio" name="userType" value="student" checked /> Student</label>
+      <label><input type="radio" name="userType" value="teacher" /> Teacher</label>
+    </div>
+
+    <form id="loginForm" method="POST">
+      <label for="rollno">Roll No</label>
+      <input type="text" id="rollno" name="rollno" placeholder="Enter your Roll No" required />
+
+      <label for="dob">Date of Birth</label>
+      <input type="date" id="dob" name="dob" required />
+
+      <button type="submit">Sign In</button>
+    </form>
   </div>
-
-  <form id="loginForm" method="POST">
-    <label for="rollno">Roll No</label>
-    <input type="text" id="rollno" name="rollno" placeholder="Enter your Roll No" required />
-
-    <label for="dob">Date of Birth</label>
-    <input type="date" id="dob" name="dob" required />
-
-    <button type="submit">Sign In</button>
-  </form>
 
   <script>
     const studentRadio = document.querySelector('input[name="userType"][value="student"]');
