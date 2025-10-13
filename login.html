@@ -3,11 +3,188 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Login</title>
-  <link rel="stylesheet" href="login.css" />
+  <title>Login with Adaptive Effects</title>
+  <style>
+    /* Base resets and layout */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      height: 100%;
+      width: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: url('https://images.unsplash.com/photo‑your‑background‑image') center/cover no-repeat;
+      background-size: cover;
+      color: #fff;
+      overflow: hidden;
+    }
+    .background-overlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.25);
+      z-index: -1;
+    }
+    .login-wrapper {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      width: 100%;
+      padding: 1rem;
+    }
+    .toggle-group {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 1.2rem;
+    }
+    .toggle-group label {
+      margin: 0 0.8rem;
+      font-size: 1rem;
+      cursor: pointer;
+      color: #ddd;
+    }
+    .toggle-group input[type="radio"] {
+      margin-right: 0.4rem;
+      accent-color: #fff;
+    }
+
+    /* Two variants: heavy & light */
+    /* Light (fallback) style */
+    .login-container {
+      position: relative;
+      width: calc(100% - 2rem);
+      max-width: 320px;
+      padding: 1.5rem;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+      backdrop-filter: blur(6px) saturate(120%);
+      -webkit-backdrop-filter: blur(6px) saturate(120%);
+      transition: transform 0.2s ease;
+    }
+    .login-container:focus-within,
+    .login-container:hover {
+      transform: translateY(-2px);
+    }
+
+    .login-container h2 {
+      margin-bottom: 1.2rem;
+      color: #fff;
+      font-weight: 600;
+      font-size: 1.4rem;
+      letter-spacing: 1px;
+    }
+    .form-group {
+      margin-bottom: 1rem;
+      text-align: left;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 0.4rem;
+      font-size: 0.9rem;
+      color: #eee;
+    }
+    .form-group input[type="text"],
+    .form-group input[type="date"] {
+      width: 100%;
+      padding: 0.65rem 0.9rem;
+      border: none;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.35);
+      color: #000;
+      font-size: 1rem;
+      outline: none;
+    }
+    .form-group input::placeholder {
+      color: rgba(0,0,0,0.6);
+    }
+    .form-group input:focus {
+      background: rgba(255, 255, 255, 0.45);
+    }
+    button[type="submit"] {
+      width: 100%;
+      padding: 0.75rem;
+      border: none;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.8);
+      color: #000;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease;
+    }
+    button[type="submit"]:active,
+    button[type="submit"]:hover {
+      background: rgba(255,255,255,0.9);
+      transform: translateY(-1px);
+    }
+
+    /* Heavy version: add distortion filter & enhanced glare etc. */
+    .heavy .login-container {
+      /* heavier effects, e.g. increased blur, filter, pseudo-elements */
+      backdrop-filter: blur(12px) saturate(150%);
+      -webkit-backdrop-filter: blur(12px) saturate(150%);
+      border: 1px solid rgba(255,255,255,0.6);
+      box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+    }
+    .heavy .login-container::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle at top left, rgba(255,255,255,0.2), rgba(255,255,255,0) 60%);
+      pointer-events: none;
+      transition: transform 0.5s ease, opacity 0.5s ease;
+      opacity: 0.6;
+      transform: translateX(0) translateY(0) scale(0.8);
+    }
+    .heavy .login-container:hover::before {
+      opacity: 0.8;
+      transform: translateX(20px) translateY(20px) scale(1);
+    }
+    /* If desired, add SVG filter in heavy .login-container, but skip for light */
+
+    /* Fallback when backdrop-filter not supported */
+    @supports not ((-webkit-backdrop-filter: blur(6px)) or (backdrop-filter: blur(6px))) {
+      .login-container {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: rgba(255,255,255,0.9);
+        border: 1px solid rgba(200,200,200,0.6);
+      }
+      .form-group input[type="text"],
+      .form-group input[type="date"] {
+        background: rgba(255,255,255,0.95);
+        color: #000;
+      }
+      button[type="submit"] {
+        background: rgba(255,255,255,0.95);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .login-container {
+        transition: none;
+      }
+      .login-container:hover {
+        transform: none;
+      }
+      button[type="submit"] {
+        transition: none;
+        transform: none;
+      }
+    }
+  </style>
 </head>
 <body>
-  <div class="background">
+  <div class="background-overlay"></div>
+
+  <div class="login-wrapper">
     <div class="toggle-group">
       <label>
         <input type="radio" name="userType" value="student" checked id="studentRadio" />
@@ -21,14 +198,14 @@
 
     <div class="login-container">
       <h2>Login</h2>
-      <form id="loginForm" action="/login" method="POST">
+      <form id="loginForm" method="POST">
         <div class="form-group">
           <label for="rollno">Roll No</label>
-          <input type="text" id="rollno" placeholder="Enter your Roll No" required />
+          <input type="text" id="rollno" name="rollno" placeholder="Enter your Roll No" required />
         </div>
         <div class="form-group">
           <label for="dob">Date of Birth</label>
-          <input type="date" id="dob" required />
+          <input type="date" id="dob" name="dob" required />
         </div>
         <button type="submit">Sign In</button>
       </form>
@@ -36,18 +213,74 @@
   </div>
 
   <script>
-    // Dynamically change form based on user type
+    // === Adaptive detection & toggling heavy vs light styles ===
+    function isHighPerformanceDevice() {
+      // Criteria — tweak thresholds as needed
+      // e.g. > 4 logical CPU cores, large viewport, enough memory
+      const cores = navigator.hardwareConcurrency || 1;
+      const width = window.innerWidth || 0;
+      const height = window.innerHeight || 0;
+      // Optionally use deviceMemory API (Chrome-based) for RAM in GB
+      const deviceMem = navigator.deviceMemory || 0;
+
+      // Simple heuristic:
+      if (cores >= 4 && deviceMem >= 4 && Math.min(width, height) >= 360) {
+        return true;
+      }
+      return false;
+    }
+
+    function applyStyleVariant() {
+      if (isHighPerformanceDevice()) {
+        document.documentElement.classList.add('heavy');
+      } else {
+        document.documentElement.classList.remove('heavy');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', applyStyleVariant);
+
+    // Re-evaluate on resize / orientation change
+    window.addEventListener('resize', () => {
+      // Debounce if needed
+      applyStyleVariant();
+    });
+
+    // === Form action toggle logic ===
     const studentRadio = document.getElementById('studentRadio');
     const teacherRadio = document.getElementById('teacherRadio');
     const form = document.getElementById('loginForm');
-    
-    studentRadio.addEventListener('change', () => {
-      form.action = '/student-login'; // change action for student
-    });
+    function updateFormAction() {
+      if (studentRadio.checked) {
+        form.action = '/student-login';
+      } else {
+        form.action = '/teacher-login';
+      }
+    }
+    window.addEventListener('DOMContentLoaded', updateFormAction);
+    studentRadio.addEventListener('change', updateFormAction);
+    teacherRadio.addEventListener('change', updateFormAction);
 
-    teacherRadio.addEventListener('change', () => {
-      form.action = '/teacher-login'; // change action for teacher
-    });
+    // === Navigation / page load function ===
+    function goToCourseSelection() {
+      // Method 1: Change location to new HTML
+      window.location.href = 'courseselection.html';
+
+      // Method 2 (alternative): fetch and inject content
+      // fetch('courseselection.html')
+      //   .then(resp => resp.text())
+      //   .then(html => {
+      //     document.body.innerHTML = html;
+      //   });
+    }
+
+    // Example: call goToCourseSelection after login, or tie to a button
+    // E.g., after successful login:
+    // form.addEventListener('submit', (e) => {
+    //   e.preventDefault();
+    //   // Validate, then:
+    //   goToCourseSelection();
+    // });
   </script>
 </body>
 </html>
