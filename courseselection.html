@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="dashboard">
+    <!-- Circular Progress Bar and Daily Activity Graph (Top Half) -->
+    <div class="top-section">
+      <!-- Circular Progress Bar -->
+      <div class="progress-container">
+        <div class="progress-ring">
+          <svg width="120" height="120" viewBox="0 0 120 120">
+            <circle class="progress-ring__circle" stroke="white" stroke-width="10" fill="transparent" r="52" cx="60" cy="60" />
+          </svg>
+          <div class="progress-text">0%</div>
+        </div>
+      </div>
+
+      <!-- Daily Activity Graph -->
+      <div class="activity-graph">
+        <canvas id="activityChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Course Selection Dropdown (Bottom Half) -->
+    <div class="bottom-section">
+      <!-- Course Selection -->
+      <div class="course-selection-container">
+        <h3>Select a Course</h3>
+        <select id="courseSelect">
+          <option value="" disabled selected>Select a course</option>
+          <option value="math">Mathematics</option>
+          <option value="phy">Physics</option>
+          <option value="chem">Chemistry</option>
+          <option value="bio">Biology</option>
+          <option value="cs">Computer Science</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
