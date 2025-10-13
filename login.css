@@ -47,11 +47,16 @@ body, html {
   align-items: center;
   gap: 0.4rem;
   user-select: none;
+  transition: color 0.3s ease;
 }
 
 .toggle-group input[type='radio'] {
   cursor: pointer;
   accent-color: #007bff;
+}
+
+.toggle-group label:hover {
+  color: #007bff;
 }
 
 /* Login Container */
@@ -65,13 +70,13 @@ body, html {
   z-index: 10;
 }
 
+/* Form Elements */
 .login-container h2 {
   margin-bottom: 1.5rem;
   text-align: center;
   color: #333;
 }
 
-/* Form Elements */
 .form-group {
   margin-bottom: 1.25rem;
 }
@@ -116,4 +121,19 @@ button {
 
 button:hover {
   background-color: #0056b3;
+}
+
+/* Responsive Design */
+@media (max-width: 480px) {
+  .login-container {
+    width: 280px;
+    padding: 1.5rem 2rem;
+  }
+
+  .toggle-group {
+    flex-direction: column;
+    gap: 1rem;
+    top: 10px;
+    padding: 1rem;
+  }
 }
