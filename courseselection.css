@@ -95,13 +95,25 @@ body {
   text-align: center;
 }
 
-#courseSelect {
-  width: 100%;
-  padding: 0.5rem;
+#courseList {
+  list-style: none;
+  padding: 0;
   margin-top: 1rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  background-color: white;
-  font-size: 1rem;
-  color: #333;
+}
+
+#courseList li {
+  padding: 0.75rem;
+  margin: 0.5rem 0;
+  background: rgba(0, 123, 255, 0.1);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+#courseList li:hover {
+  background: rgba(0, 123, 255, 0.3);
+}
+
+#courseList li:active {
+  background: rgba(0, 123, 255, 0.5);
 }
