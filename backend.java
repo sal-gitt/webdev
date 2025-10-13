@@ -8,8 +8,9 @@ class Student {
     private Set<String> completedNodeIds;
     private Map<String, Integer> failedAttempts;   // Node ID → Fail count
     private Map<String, Double> avgTimeSpent;      // Node ID → Avg time
-    private double learningSpeedFactor;            // e.g. 0.9x for fast learners
-    private double dailyAvailableTime;             // in minutes
+    private Map<String, Integer> timeEntryCounts;  // Node ID → # of time entries
+    private double learningSpeedFactor;
+    private double dailyAvailableTime;
 
     public Student(String id, double learningSpeedFactor, double dailyAvailableTime) {
         this.id = id;
@@ -18,6 +19,7 @@ class Student {
         this.completedNodeIds = new HashSet<>();
         this.failedAttempts = new HashMap<>();
         this.avgTimeSpent = new HashMap<>();
+        this.timeEntryCounts = new HashMap<>();
     }
 
     public List<String> getCompletedNodeIds() {
@@ -41,8 +43,11 @@ class Student {
     }
 
     public void updateAvgTimeSpent(String nodeId, double newTime) {
-        double currentAvg = getAvgTimeSpent(nodeId);
-        avgTimeSpent.put(nodeId, (currentAvg + newTime) / 2); // simplistic average update
+        int count = timeEntryCounts.getOrDefault(nodeId, 0);
+        double total = getAvgTimeSpent(nodeId) * count;
+        double newAvg = (total + newTime) / (count + 1);
+        avgTimeSpent.put(nodeId, newAvg);
+        timeEntryCounts.put(nodeId, count + 1);
     }
 
     public double getLearningSpeedFactor() {
@@ -95,8 +100,6 @@ class Node {
         this.finalPriority = basePriority;
     }
 
-    // Getters and setters
-
     public String getId() {
         return id;
     }
@@ -120,6 +123,10 @@ class Node {
     public void markCompleted() {
         this.isCompleted = true;
         this.lastCompletedDate = LocalDate.now();
+    }
+
+    public void setLastCompletedDate(LocalDate date) {
+        this.lastCompletedDate = date;
     }
 
     public LocalDate getLastCompletedDate() {
@@ -159,7 +166,6 @@ class Node {
     }
 
     public boolean arePrerequisitesMet(Student student) {
-        if (prerequisites == null || prerequisites.isEmpty()) return true;
         return student.getCompletedNodeIds().containsAll(prerequisites);
     }
 
@@ -235,7 +241,7 @@ class PriorityCalculator {
     private static final double TEST_BOOST = 4.0;
     private static final double INSTRUCTOR_BOOST = 3.0;
 
-    public static double calculate(Node node, Student student, boolean isTestUpcoming) {
+    public static double calculate(Node node, Student student, Map<String, Integer> daysUntilTestMap) {
         double priority = node.getBasePriority();
 
         long daysSinceReview = node.daysSinceLastReview();
@@ -245,7 +251,6 @@ class PriorityCalculator {
         double timeSpent = student.getAvgTimeSpent(node.getId());
         double difficultyScore = fails + (timeSpent / 10.0);
 
-        // Adjust by learning speed factor
         priority += DIFFICULTY_BOOST * difficultyScore / student.getLearningSpeedFactor();
 
         if (node.isInstructorTagged()) {
@@ -256,11 +261,12 @@ class PriorityCalculator {
             priority += REVIEW_BOOST;
         }
 
-        if (isTestUpcoming) {
-            priority += TEST_BOOST;
+        if (daysUntilTestMap.containsKey(node.getId())) {
+            int daysLeft = daysUntilTestMap.get(node.getId());
+            double scaledTestBoost = TEST_BOOST * (1.0 + (7.0 - Math.min(daysLeft, 7)) / 7.0);
+            priority += scaledTestBoost;
         }
 
-        // Clamp priority >= 0
         return Math.max(0, priority);
     }
 }
@@ -268,9 +274,7 @@ class PriorityCalculator {
 // === TimeEstimator Class ===
 class TimeEstimator {
     public static double estimate(Node node, Student student) {
-        // Simple estimation: base estimated time adjusted by learning speed
-        double baseTime = node.getEstimatedTime();
-        return baseTime * student.getLearningSpeedFactor();
+        return node.getEstimatedTime() * student.getLearningSpeedFactor();
     }
 }
 
@@ -278,36 +282,35 @@ class TimeEstimator {
 class SchedulerEngine {
     private static final Set<Integer> REVIEW_DAYS = Set.of(2, 5, 14);
 
-    public List<Task> generateTasks(List<Node> allNodes, Student student, Set<String> upcomingTestNodeIds) {
-        Objects.requireNonNull(allNodes, "allNodes must not be null");
-        Objects.requireNonNull(upcomingTestNodeIds, "upcomingTestNodeIds must not be null");
-
+    public List<Task> generateTasks(List<Node> allNodes, Student student, Map<String, Integer> daysUntilTestMap) {
         List<Task> finalTasks = new ArrayList<>();
         double remainingTime = student.getDailyAvailableTime();
 
-        // Filter eligible nodes
         List<Node> eligibleNodes = allNodes.stream()
                 .filter(n -> !n.isCompleted())
                 .filter(n -> n.arePrerequisitesMet(student))
                 .collect(Collectors.toList());
 
-        // Calculate priority and estimate time
         for (Node node : eligibleNodes) {
-            boolean isTestUpcoming = upcomingTestNodeIds.contains(node.getId());
             boolean isReviewDue = isReviewDue(node);
-
             node.setReview(isReviewDue);
-            double priority = PriorityCalculator.calculate(node, student, isTestUpcoming);
+
+            double priority = PriorityCalculator.calculate(node, student, daysUntilTestMap);
             double estimatedTime = TimeEstimator.estimate(node, student);
 
             node.setFinalPriority(priority);
             node.setEstimatedTime(estimatedTime);
+
+            // Debug output
+            System.out.printf("DEBUG: [%s] Priority=%.2f (fails=%d, avgTime=%.1f, isReview=%b, isTest=%b)\n",
+                    node.getId(), priority,
+                    student.getFailedAttempts(node.getId()),
+                    student.getAvgTimeSpent(node.getId()),
+                    node.isReview(), daysUntilTestMap.containsKey(node.getId()));
         }
 
-        // Sort by priority descending
         eligibleNodes.sort(Comparator.comparingDouble(Node::getFinalPriority).reversed());
 
-        // Select tasks that fit within time budget
         for (Node node : eligibleNodes) {
             if (node.getEstimatedTime() <= remainingTime) {
                 finalTasks.add(new Task(
@@ -321,7 +324,6 @@ class SchedulerEngine {
             }
         }
 
-        // Fallback: if no tasks fit but there are eligible nodes, pick highest priority one anyway
         if (finalTasks.isEmpty() && !eligibleNodes.isEmpty()) {
             Node fallback = eligibleNodes.get(0);
             finalTasks.add(new Task(
@@ -338,59 +340,41 @@ class SchedulerEngine {
 
     private boolean isReviewDue(Node node) {
         long days = node.daysSinceLastReview();
-        return REVIEW_DAYS.contains((int) days);
+        return days >= Collections.min(REVIEW_DAYS) && REVIEW_DAYS.contains((int) days);
     }
 }
 
 // === Main Application ===
 public class AdaptiveAcademicPlanScheduler {
-
     public static void main(String[] args) {
-        // Sample nodes
         Node n1 = new Node("N1", "Introduction to Algebra", 10, Collections.emptyList(), false, 3);
         n1.setEstimatedTime(30);
-
         Node n2 = new Node("N2", "Linear Equations", 8, List.of("N1"), true, 5);
         n2.setEstimatedTime(40);
-
         Node n3 = new Node("N3", "Quadratic Equations", 7, List.of("N2"), false, 7);
         n3.setEstimatedTime(45);
-
         Node n4 = new Node("N4", "Algebra Review", 5, List.of("N1", "N2", "N3"), false, 4);
         n4.setEstimatedTime(20);
 
-        // Sample student
-        Student student = new Student("S1", 0.9, 90);  // fast learner, 90 minutes daily
-
-        // Mark node N1 completed 3 days ago to test review scheduling
+        Student student = new Student("S1", 0.9, 90);
         n1.markCompleted();
-        // We manually backdate completion date for demonstration (simulate last completed 3 days ago)
-        // Using reflection since lastCompletedDate is private (or add setter for testing)
-        // For simplicity, here we'll just simulate no review due for N1, and true for others
-
-        // Mark node N2 completed 6 days ago
+        n1.setLastCompletedDate(LocalDate.now().minusDays(3));
         n2.markCompleted();
-
-        // Student failed once on N3
+        n2.setLastCompletedDate(LocalDate.now().minusDays(6));
         student.incrementFailAttempts("N3");
-
-        // Student spent 50 minutes average on N3 (more than estimated)
         student.updateAvgTimeSpent("N3", 50);
-
-        // Completed nodes tracked
         student.markNodeCompleted("N1");
         student.markNodeCompleted("N2");
 
-        // Upcoming test nodes
-        Set<String> upcomingTests = new HashSet<>(List.of("N3"));
+        Map<String, Integer> testSchedule = new HashMap<>();
+        testSchedule.put("N3", 2); // test in 2 days
 
         List<Node> allNodes = List.of(n1, n2, n3, n4);
 
         SchedulerEngine scheduler = new SchedulerEngine();
+        List<Task> tasks = scheduler.generateTasks(allNodes, student, testSchedule);
 
-        List<Task> tasks = scheduler.generateTasks(allNodes, student, upcomingTests);
-
-        System.out.println("=== Today's Learning Tasks ===");
+        System.out.println("\n=== Today's Learning Tasks ===");
         for (Task t : tasks) {
             System.out.println(t);
         }
