@@ -1,244 +1,579 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Adaptive Academic Plan Scheduler</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      padding: 20px;
-      background: #f5f5f5;
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Adaptive Academic Plan Scheduler - Animation with Flying Nodes</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 20px;
+    background: #fafafa;
+    color: #222;
+  }
+  h1, h2 {
+    text-align: center;
+  }
+  #controls {
+    text-align: center;
+    margin-bottom: 15px;
+  }
+  button {
+    background: #1e88e5;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    margin: 0 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.3s ease;
+  }
+  button:disabled {
+    background: #90caf9;
+    cursor: default;
+  }
+  button:hover:not(:disabled) {
+    background: #1565c0;
+  }
+  label {
+    margin: 0 10px;
+    font-weight: 600;
+  }
+  input[type=number] {
+    width: 60px;
+    padding: 3px 6px;
+    font-size: 1em;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+    text-align: center;
+  }
 
-    h1 {
-      text-align: center;
-      margin-bottom: 20px;
-    }
+  #stepLabel {
+    text-align: center;
+    font-weight: 700;
+    font-size: 1.3em;
+    margin-bottom: 10px;
+    min-height: 1.5em;
+    color: #1e88e5;
+  }
 
-    .controls {
-      margin-bottom: 20px;
-      display: flex;
-      gap: 20px;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-    }
+  #nodeContainer, #taskContainer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 30px;
+    position: relative;
+  }
 
-    .controls label {
-      font-weight: bold;
-    }
+  .node, .task {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 7px rgb(0 0 0 / 0.12);
+    width: 220px;
+    padding: 14px 16px;
+    position: relative;
+    user-select: none;
+    transition: box-shadow 0.3s ease, border-color 0.3s ease, background-color 0.4s ease;
+  }
 
-    .nodes, .tasks {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 15px;
-      justify-content: center;
-    }
+  /* Node states */
+  .node.ineligible {
+    opacity: 0.4;
+    border: 2px solid #ccc;
+    cursor: not-allowed;
+  }
+  .node.eligible {
+    border: 2px solid #2196f3;
+    box-shadow: 0 0 12px #2196f3aa;
+    cursor: pointer;
+  }
+  .node.highlight {
+    background: #fffde7;
+    border-color: #fbc02d;
+    box-shadow: 0 0 15px #fbc02daa;
+  }
+  .node.selected {
+    background: #c8e6c9;
+    border-color: #4caf50;
+    box-shadow: 0 0 15px #4caf50aa;
+  }
 
-    .node, .task {
-      background: #fff;
-      border: 2px solid #ccc;
-      padding: 10px;
-      border-radius: 8px;
-      width: 250px;
-      position: relative;
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-      transition: background 0.3s;
-    }
+  .task {
+    border: 2px solid #ff9800;
+    background-color: #fff3e0;
+  }
 
-    .node.completed {
-      background-color: #c8e6c9;
-      border-color: #4caf50;
-    }
+  /* Tooltip */
+  #tooltip {
+    position: fixed;
+    padding: 8px 12px;
+    background: rgba(60,60,60,0.9);
+    color: white;
+    border-radius: 5px;
+    font-size: 0.85em;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    max-width: 280px;
+    z-index: 9999;
+  }
 
-    .node.ineligible {
-      opacity: 0.4;
-      border-color: #aaa;
-    }
+  /* Time bar */
+  #timeBarContainer {
+    width: 90%;
+    max-width: 800px;
+    height: 28px;
+    background: #ddd;
+    border-radius: 15px;
+    margin: 0 auto 25px auto;
+    overflow: hidden;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+  }
+  #timeBarFill {
+    height: 100%;
+    background-color: #4caf50;
+    width: 0%;
+    transition: width 0.6s ease;
+  }
+  #timeBarText {
+    text-align: center;
+    font-weight: 600;
+    margin-bottom: 20px;
+    color: #555;
+  }
 
-    .highlight {
-      background-color: #fff9c4 !important;
-    }
+  /* Priority badge */
+  .priority-badge {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    background: #fbc02d;
+    padding: 3px 8px;
+    border-radius: 15px;
+    font-weight: 700;
+    font-size: 0.85em;
+    color: #222;
+  }
 
-    .step-btn {
-      padding: 8px 16px;
-      margin: 5px;
-      background: #2196f3;
-      border: none;
-      color: white;
-      font-weight: bold;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-
-    .step-btn:hover {
-      background: #1976d2;
-    }
-
-    .tasks-section {
-      margin-top: 40px;
-    }
-
-    .task {
-      border-color: #ff9800;
-      background-color: #ffe0b2;
-    }
-  </style>
+  /* Flying node animation */
+  .flying-node {
+    position: absolute !important;
+    z-index: 10000;
+    transition: transform 1s ease, opacity 1s ease;
+    pointer-events: none;
+  }
+</style>
 </head>
 <body>
 
 <h1>Adaptive Academic Plan Scheduler</h1>
 
-<div class="controls">
-  <label>
-    Learning Speed Factor:
-    <input type="number" id="speedInput" step="0.1" value="1.0" />
-  </label>
-
-  <label>
-    Daily Available Time (min):
-    <input type="number" id="timeInput" value="90" />
-  </label>
-
-  <button class="step-btn" onclick="runAnimation()">Run Scheduler</button>
+<div id="controls" aria-label="Control panel">
+  <label for="speedInput">Learning Speed Factor (lower is faster): </label>
+  <input type="number" id="speedInput" min="0.1" max="2" step="0.1" value="1.0" aria-describedby="speedHelp" />
+  <span id="speedHelp">(e.g. 0.9 means 10% faster)</span>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <label for="timeInput">Daily Available Time (minutes): </label>
+  <input type="number" id="timeInput" min="10" max="300" step="10" value="90" aria-describedby="timeHelp" />
+  <span id="timeHelp">(e.g. 90)</span>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <button id="runBtn">Run Scheduler</button>
+  <button id="prevBtn" disabled>Previous Step</button>
+  <button id="nextBtn" disabled>Next Step</button>
 </div>
+
+<div id="stepLabel" aria-live="polite" aria-atomic="true">Step 0: Awaiting run...</div>
 
 <h2>Learning Nodes</h2>
-<div class="nodes" id="nodeContainer"></div>
+<div id="nodeContainer" aria-label="Learning nodes"></div>
 
-<div class="tasks-section">
-  <h2>Selected Tasks for Today</h2>
-  <div class="tasks" id="taskContainer"></div>
+<div id="timeBarText" aria-live="polite" aria-atomic="true"></div>
+<div id="timeBarContainer" aria-label="Time budget progress bar">
+  <div id="timeBarFill"></div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<h2>Selected Tasks for Today</h2>
+<div id="taskContainer" aria-label="Selected tasks"></div>
+
+<div id="tooltip" role="tooltip"></div>
+
 <script>
+(() => {
+  // Sample nodes data
   const nodesData = [
-    { id: "N1", title: "Intro to Algebra", basePriority: 10, prerequisites: [], completed: false, instructorTagged: false, difficultyScore: 3, estimatedTime: 30 },
-    { id: "N2", title: "Linear Equations", basePriority: 8, prerequisites: ["N1"], completed: false, instructorTagged: true, difficultyScore: 5, estimatedTime: 40 },
-    { id: "N3", title: "Quadratic Equations", basePriority: 7, prerequisites: ["N2"], completed: false, instructorTagged: false, difficultyScore: 7, estimatedTime: 45 },
-    { id: "N4", title: "Algebra Review", basePriority: 5, prerequisites: ["N1", "N2", "N3"], completed: false, instructorTagged: false, difficultyScore: 4, estimatedTime: 20 }
+    {
+      id: "N1", title: "Intro to Algebra", basePriority: 10, prerequisites: [],
+      completed: false, instructorTagged: false, difficultyScore: 3, estimatedTime: 30
+    },
+    {
+      id: "N2", title: "Linear Equations", basePriority: 8, prerequisites: ["N1"],
+      completed: false, instructorTagged: true, difficultyScore: 5, estimatedTime: 40
+    },
+    {
+      id: "N3", title: "Quadratic Equations", basePriority: 7, prerequisites: ["N2"],
+      completed: false, instructorTagged: false, difficultyScore: 7, estimatedTime: 45
+    },
+    {
+      id: "N4", title: "Algebra Review", basePriority: 5, prerequisites: ["N1", "N2", "N3"],
+      completed: false, instructorTagged: false, difficultyScore: 4, estimatedTime: 20
+    }
   ];
 
-  let nodes = JSON.parse(JSON.stringify(nodesData)); // deep copy
-  const nodeContainer = document.getElementById("nodeContainer");
-  const taskContainer = document.getElementById("taskContainer");
+  const nodeContainer = document.getElementById('nodeContainer');
+  const taskContainer = document.getElementById('taskContainer');
+  const stepLabel = document.getElementById('stepLabel');
+  const tooltip = document.getElementById('tooltip');
+  const runBtn = document.getElementById('runBtn');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const timeBarFill = document.getElementById('timeBarFill');
+  const timeBarText = document.getElementById('timeBarText');
+  const speedInput = document.getElementById('speedInput');
+  const timeInput = document.getElementById('timeInput');
 
-  const getStudentState = () => ({
-    speed: parseFloat(document.getElementById("speedInput").value),
-    availableTime: parseInt(document.getElementById("timeInput").value),
-    completed: nodes.filter(n => n.completed).map(n => n.id)
-  });
+  let nodes = [];
+  let currentStep = 0;
+  let eligibleNodes = [];
+  let prioritizedNodes = [];
+  let selectedTasks = [];
+  let timeBudget = 0;
+  let timeUsed = 0;
+  let animationRunning = false;
 
+  // Steps for animation flow
+  const steps = [
+    { label: "Step 1: Load and Display Nodes", func: stepLoadNodes },
+    { label: "Step 2: Check Prerequisites and Eligibility", func: stepCheckPrerequisites },
+    { label: "Step 3: Calculate Priority Scores", func: stepCalculatePriority },
+    { label: "Step 4: Sort Nodes by Priority", func: stepSortNodes },
+    { label: "Step 5: Select Tasks Within Time Budget (Flying Nodes!)", func: stepSelectTasksFlying },
+    { label: "Step 6: Show Time Usage Bar", func: stepShowTimeBar },
+  ];
+
+  // Initialize
+  function init() {
+    nodes = nodesData.map(n => ({
+      ...n,
+      eligible: false,
+      priority: 0,
+      priorityBreakdown: "",
+      highlight: false,
+      selected: false,
+      domElement: null,
+    }));
+    eligibleNodes = [];
+    prioritizedNodes = [];
+    selectedTasks = [];
+    timeUsed = 0;
+    timeBudget = 0;
+    stepLabel.textContent = "Step 0: Awaiting run...";
+    timeBarFill.style.width = '0%';
+    timeBarText.textContent = "";
+    taskContainer.innerHTML = "";
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+  }
+
+  // Render nodes on screen
   function renderNodes() {
     nodeContainer.innerHTML = "";
-    nodes.forEach((node, idx) => {
-      const div = document.createElement("div");
-      div.className = "node" + (node.completed ? " completed" : "");
+    nodes.forEach(n => {
+      const div = document.createElement('div');
+      div.classList.add('node');
+      if (!n.eligible) div.classList.add('ineligible');
+      else div.classList.add('eligible');
+      if (n.highlight) div.classList.add('highlight');
+      if (n.selected) div.classList.add('selected');
+      div.setAttribute('tabindex', '0');
+      div.setAttribute('role', 'listitem');
+      div.setAttribute('aria-label', `${n.title} node`);
+
       div.innerHTML = `
-        <strong>${node.id}: ${node.title}</strong><br>
-        Base Priority: ${node.basePriority}<br>
-        Difficulty: ${node.difficultyScore}<br>
-        Time: ${node.estimatedTime} min<br>
-        Prereqs: ${node.prerequisites.join(", ") || "None"}
+        <div style="font-weight:bold; margin-bottom:6px;">${n.title}</div>
+        <div>Priority: ${n.priority === -Infinity ? 'N/A' : n.priority.toFixed(2)}</div>
+        <div>Difficulty: ${n.difficultyScore}</div>
+        <div>Estimated Time: ${n.estimatedTime} min</div>
       `;
-      div.onclick = () => {
-        node.completed = !node.completed;
-        renderNodes();
-      };
       nodeContainer.appendChild(div);
-      node._el = div; // store element reference
+      n.domElement = div;
+
+      div.onmouseenter = e => {
+        if (n.priorityBreakdown) {
+          showTooltip(n.priorityBreakdown, e.pageX + 15, e.pageY + 15);
+        } else if (!n.eligible) {
+          showTooltip(`Node "${n.title}" is ineligible due to unmet prerequisites.`, e.pageX + 15, e.pageY + 15);
+        } else {
+          hideTooltip();
+        }
+      };
+      div.onmouseleave = () => hideTooltip();
     });
   }
 
-  function calculatePriority(node, student) {
-    let p = node.basePriority;
-    p += node.instructorTagged ? 3 : 0;
-    p += node.difficultyScore / student.speed;
-    return p;
+  // Render selected tasks
+  function renderTasks() {
+    taskContainer.innerHTML = "";
+    selectedTasks.forEach(t => {
+      const div = document.createElement('div');
+      div.classList.add('task');
+      div.setAttribute('role', 'listitem');
+      div.setAttribute('aria-label', `Selected task: ${t.title}, estimated time ${t.time} minutes`);
+      div.innerHTML = `
+        <div style="font-weight:bold; margin-bottom:6px;">${t.title}</div>
+        <div>Estimated Time: ${t.time} min</div>
+        <div>Priority: ${t.priority.toFixed(2)}</div>
+      `;
+      taskContainer.appendChild(div);
+    });
   }
 
-  async function runAnimation() {
+  // Tooltip helpers
+  function showTooltip(html, x, y) {
+    tooltip.innerHTML = html;
+    tooltip.style.opacity = '1';
+    const offset = 12;
+    let left = x + offset;
+    let top = y + offset;
+    const rect = tooltip.getBoundingClientRect();
+    if (left + rect.width > window.innerWidth) left = x - rect.width - offset;
+    if (top + rect.height > window.innerHeight) top = y - rect.height - offset;
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+  }
+  function hideTooltip() {
+    tooltip.style.opacity = '0';
+  }
+
+  // Step 1: Load nodes
+  async function stepLoadNodes() {
+    init();
     renderNodes();
-    taskContainer.innerHTML = "";
-    const student = getStudentState();
+  }
 
-    const tl = gsap.timeline();
-
-    // Step 1: Filter eligible
-    const eligible = nodes.filter(n =>
-      n.prerequisites.every(pid => student.completed.includes(pid))
-    );
-
+  // Step 2: Check eligibility (prerequisites)
+  async function stepCheckPrerequisites() {
     nodes.forEach(n => {
-      if (!eligible.includes(n)) {
-        n._el.classList.add("ineligible");
+      const prereqsMet = n.prerequisites.every(prereqId => {
+        const prereqNode = nodes.find(nd => nd.id === prereqId);
+        return prereqNode && prereqNode.completed;
+      });
+      n.eligible = prereqsMet && !n.completed;
+      n.highlight = n.eligible;
+      n.selected = false;
+      n.priorityBreakdown = "";
+    });
+    renderNodes();
+  }
+
+  // Step 3: Calculate priority scores with breakdown
+  async function stepCalculatePriority() {
+    const learningSpeed = parseFloat(speedInput.value);
+    nodes.forEach(n => {
+      if (n.eligible) {
+        // Priority calculation
+        const DECAY_RATE = 0.5;
+        const DIFFICULTY_BOOST = 2.0;
+        const INSTRUCTOR_BOOST = 3.0;
+        const REVIEW_BOOST = 5.0;
+        const TEST_BOOST = 4.0;
+
+        // Simulated days since last review
+        const daysSinceReview = Math.floor(Math.random() * 20);
+        const isInstructorTagged = n.instructorTagged;
+        const isReview = daysSinceReview === 2 || daysSinceReview === 5 || daysSinceReview === 14;
+        const isTestUpcoming = false; // simplification
+
+        const decay = DECAY_RATE * daysSinceReview;
+        const difficultyScore = n.difficultyScore;
+        let priority = n.basePriority - decay + DIFFICULTY_BOOST * difficultyScore;
+
+        if (isInstructorTagged) priority += INSTRUCTOR_BOOST;
+        if (isReview) priority += REVIEW_BOOST;
+        if (isTestUpcoming) priority += TEST_BOOST;
+
+        // Learning speed factor
+        priority *= learningSpeed;
+
+        n.priority = priority;
+        n.priorityBreakdown = `
+          <strong>Priority Calculation</strong><br>
+          Base Priority: ${n.basePriority}<br>
+          - Decay (${DECAY_RATE} * ${daysSinceReview} days): -${decay.toFixed(1)}<br>
+          + Difficulty Boost (${DIFFICULTY_BOOST} * ${difficultyScore}): +${(DIFFICULTY_BOOST * difficultyScore).toFixed(1)}<br>
+          ${isInstructorTagged ? '+ Instructor Boost: +' + INSTRUCTOR_BOOST + '<br>' : ''}
+          ${isReview ? '+ Review Boost: +' + REVIEW_BOOST + '<br>' : ''}
+          ${isTestUpcoming ? '+ Test Boost: +' + TEST_BOOST + '<br>' : ''}
+          Learning Speed Factor: x${learningSpeed}<br>
+          <hr>
+          <strong>Total Priority:</strong> ${priority.toFixed(2)}
+        `;
+        n.highlight = true;
       } else {
-        n._el.classList.remove("ineligible");
+        n.priority = -Infinity;
+        n.highlight = false;
+        n.priorityBreakdown = "";
+      }
+    });
+    renderNodes();
+  }
+
+  // Step 4: Sort nodes by priority descending
+  async function stepSortNodes() {
+    nodes.sort((a, b) => b.priority - a.priority);
+    renderNodes();
+  }
+
+  // Helper to get element's absolute position and size
+  function getRect(el) {
+    const rect = el.getBoundingClientRect();
+    return {
+      left: rect.left + window.scrollX,
+      top: rect.top + window.scrollY,
+      width: rect.width,
+      height: rect.height
+    };
+  }
+
+  // Animate flying node from source to destination
+  function animateFly(nodeObj, destContainer) {
+    return new Promise(resolve => {
+      if (!nodeObj.domElement) {
+        resolve();
+        return;
+      }
+      const sourceRect = getRect(nodeObj.domElement);
+      const destRect = getRect(destContainer);
+
+      // Create clone for animation
+      const clone = nodeObj.domElement.cloneNode(true);
+      clone.classList.add('flying-node');
+      document.body.appendChild(clone);
+
+      // Set initial style to match original node's position and size
+      clone.style.width = `${sourceRect.width}px`;
+      clone.style.height = `${sourceRect.height}px`;
+      clone.style.left = `${sourceRect.left}px`;
+      clone.style.top = `${sourceRect.top}px`;
+      clone.style.opacity = '1';
+      clone.style.transform = 'none';
+
+      // Calculate translation to destination (center of task container)
+      const targetX = destRect.left + destRect.width / 2 - sourceRect.left - sourceRect.width / 2;
+      const targetY = destRect.top + destRect.height / 2 - sourceRect.top - sourceRect.height / 2;
+
+      // Force reflow to ensure transition works
+      clone.offsetWidth;
+
+      // Apply transform for flying
+      clone.style.transition = 'transform 1s ease, opacity 1s ease';
+      clone.style.transform = `translate(${targetX}px, ${targetY}px) scale(0.5)`;
+      clone.style.opacity = '0.5';
+
+      // After animation end, remove clone
+      clone.addEventListener('transitionend', () => {
+        clone.remove();
+        resolve();
+      });
+    });
+  }
+
+  // Step 5: Select tasks fitting within time budget with flying animation
+  async function stepSelectTasksFlying() {
+    selectedTasks = [];
+    timeUsed = 0;
+    timeBudget = parseInt(timeInput.value);
+
+    // Clear previous selections
+    nodes.forEach(n => {
+      n.selected = false;
+      if (n.domElement) {
+        n.domElement.classList.remove('selected');
+        n.domElement.classList.remove('highlight');
       }
     });
 
-    tl.to(".node", {
-      duration: 0.5,
-      stagger: 0.2,
-      opacity: (i, el) => el.classList.contains("ineligible") ? 0.3 : 1
-    });
+    renderTasks();
+    renderNodes();
 
-    // Step 2: Calculate priorities
-    eligible.forEach(n => {
-      n.priority = calculatePriority(n, student);
-    });
+    for (const n of nodes) {
+      if (n.eligible && n.estimatedTime !== undefined && (timeUsed + n.estimatedTime <= timeBudget)) {
+        selectedTasks.push({
+          id: n.id,
+          title: n.title,
+          time: n.estimatedTime,
+          priority: n.priority
+        });
+        timeUsed += n.estimatedTime;
+        n.selected = true;
 
-    tl.addLabel("calculatePriority");
-    tl.to(eligible.map(n => n._el), {
-      duration: 0.5,
-      backgroundColor: "#fff176",
-      repeat: 1,
-      yoyo: true,
-      stagger: 0.2
-    });
-
-    // Step 3: Sort nodes
-    eligible.sort((a, b) => b.priority - a.priority);
-
-    // Reorder elements visually
-    eligible.forEach((n, idx) => {
-      tl.to(n._el, { duration: 0.5, x: (idx - nodes.indexOf(n)) * 20 }, "<");
-    });
-
-    // Step 4: Select tasks based on time
-    let timeLeft = student.availableTime;
-    const tasks = [];
-    for (const node of eligible) {
-      const time = node.estimatedTime * student.speed;
-      if (time <= timeLeft) {
-        tasks.push({ ...node, actualTime: Math.round(time) });
-        timeLeft -= time;
+        // Animate flying node
+        await animateFly(n, taskContainer);
+        renderNodes();
+        renderTasks();
       }
     }
-
-    // Step 5: Animate selected tasks
-    tl.addLabel("selectTasks");
-    tasks.forEach((t, idx) => {
-      tl.to(t._el, {
-        duration: 0.6,
-        borderColor: "#ff9800",
-        backgroundColor: "#ffe0b2",
-        scale: 1.05,
-        onComplete: () => {
-          const div = document.createElement("div");
-          div.className = "task";
-          div.innerHTML = `<strong>${t.id}</strong>: ${t.title}<br>
-            Priority: ${t.priority.toFixed(2)}<br>
-            Est. Time: ${t.actualTime} min`;
-          taskContainer.appendChild(div);
-        }
-      }, "+=0.1");
-    });
   }
 
-  renderNodes();
+  // Step 6: Animate time usage bar
+  async function stepShowTimeBar() {
+    let percent = (timeUsed / timeBudget) * 100;
+    if (percent > 100) percent = 100;
+    timeBarFill.style.width = '0%';
+    timeBarText.textContent = "";
+
+    await new Promise(r => setTimeout(r, 300));
+    timeBarFill.style.width = percent + '%';
+    timeBarText.textContent = `Time Used: ${timeUsed} min of ${timeBudget} min (${percent.toFixed(0)}%)`;
+  }
+
+  // Go to a step index
+  async function goToStep(index) {
+    if (index < 0 || index >= steps.length) return;
+    currentStep = index;
+    stepLabel.textContent = steps[index].label;
+    prevBtn.disabled = index === 0;
+    nextBtn.disabled = index === steps.length - 1;
+    animationRunning = true;
+    try {
+      await steps[index].func();
+    } catch (e) {
+      console.error(e);
+    }
+    animationRunning = false;
+  }
+
+  // Event listeners
+  runBtn.onclick = () => {
+    currentStep = 0;
+    goToStep(0);
+    prevBtn.disabled = true;
+    nextBtn.disabled = false;
+  };
+
+  nextBtn.onclick = () => {
+    if (!animationRunning && currentStep < steps.length - 1) {
+      goToStep(currentStep + 1);
+    }
+  };
+
+  prevBtn.onclick = () => {
+    if (!animationRunning && currentStep > 0) {
+      goToStep(currentStep - 1);
+    }
+  };
+
+  // Tooltip follow mouse outside nodes
+  document.body.addEventListener('mousemove', e => {
+    if (tooltip.style.opacity === '1') {
+      showTooltip(tooltip.innerHTML, e.pageX, e.pageY);
+    }
+  });
+
+  // Initialize UI on page load
+  init();
+})();
 </script>
 
 </body>
