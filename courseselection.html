@@ -125,104 +125,145 @@
     #courseList li:active {
       background: rgba(0, 123, 255, 0.5);
     }
+
+    /* Task List */
+    .todo-list-container {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border-radius: 8px;
+      padding: 1rem;
+      width: 80%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .task-bar {
+      margin-top: 2rem;
+    }
+
+    .task-bar-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .task-bar-icon {
+      font-size: 1.5rem;
+      margin-right: 1rem;
+    }
+
+    .task-bar-text {
+      font-size: 1rem;
+    }
+
   </style>
 </head>
 <body>
-  <div class="dashboard">
-    <!-- Circular Progress Bar and Daily Activity Graph (Top Half) -->
-    <div class="top-section">
-      <!-- Circular Progress Bar -->
-      <div class="progress-container">
-        <div class="progress-ring">
-          <svg width="150" height="150" viewBox="0 0 120 120">
-            <circle class="progress-ring__circle" stroke="white" stroke-width="10" fill="transparent" r="52" cx="60" cy="60" />
-          </svg>
-          <div class="progress-text">0%</div>
-        </div>
-      </div>
-
-      <!-- Daily Activity Graph -->
-      <div class="activity-graph">
-        <canvas id="activityChart"></canvas>
-      </div>
-    </div>
-
-    <!-- Course Selection List (Bottom Half) -->
-    <div class="bottom-section">
-      <!-- Course Selection -->
-      <div class="course-selection-container">
-        <h3>Select a Course</h3>
-        <ul id="courseList">
-          <li data-course="math">Mathematics</li>
-          <li data-course="phy">Physics</li>
-          <li data-course="chem">Chemistry</li>
-          <li data-course="bio">Biology</li>
-          <li data-course="cs">Computer Science</li>
-        </ul>
-      </div>
+  <div class="dashboard" id="dashboard">
+    <!-- Course Selection Container -->
+    <div class="course-selection-container">
+      <h3>Select a Course</h3>
+      <ul id="courseList">
+        <li data-course="math">Mathematics</li>
+        <li data-course="phy">Physics</li>
+        <li data-course="chem">Chemistry</li>
+        <li data-course="bio">Biology</li>
+        <li data-course="cs">Computer Science</li>
+      </ul>
     </div>
   </div>
 
   <script>
-    // Circular Progress Bar
-    const circle = document.querySelector('.progress-ring__circle');
-    const radius = circle.r.baseVal.value;
-    const circumference = 2 * Math.PI * radius;
-    const progressText = document.querySelector('.progress-text');
+    // Function to load the new page content (To-Do list and task bar)
+    function loadCoursePage(courseName) {
+      const dashboard = document.getElementById('dashboard');
+      
+      // Clear the existing content (course selection)
+      dashboard.innerHTML = '';
 
-    // Function to set progress
-    function setProgress(progress) {
-      const offset = circumference - (progress / 100) * circumference;
-      circle.style.strokeDashoffset = offset;
-      progressText.textContent = `${progress}%`;
+      // Create the new content dynamically based on the course selection
+      dashboard.innerHTML = `
+        <!-- Circular Progress Bar and Daily Activity Graph (Top Half) -->
+        <div class="top-section">
+          <!-- Circular Progress Bar -->
+          <div class="progress-container">
+            <div class="progress-ring">
+              <svg width="120" height="120" viewBox="0 0 120 120">
+                <circle class="progress-ring__circle" stroke="white" stroke-width="10" fill="transparent" r="52" cx="60" cy="60" />
+              </svg>
+              <div class="progress-text">0%</div>
+            </div>
+          </div>
+
+          <!-- Daily Activity Graph -->
+          <div class="activity-graph">
+            <canvas id="activityChart"></canvas>
+          </div>
+        </div>
+
+        <!-- To-Do List and Task Bar (Bottom Half) -->
+        <div class="bottom-section">
+          <!-- To-Do List -->
+          <div class="todo-list-container">
+            <h3>Today's Tasks</h3>
+            <ul id="todoList">
+              <!-- Tasks will be dynamically added here -->
+            </ul>
+            <input type="text" id="newTask" placeholder="Add a new task..." />
+            <button id="addTaskBtn">Add Task</button>
+          </div>
+
+          <!-- Task Bar -->
+          <div class="task-bar">
+            <div class="task-bar-item">
+              <span class="task-bar-icon">📝</span>
+              <span class="task-bar-text">Lesson Review: ${courseName} Chapter 5</span>
+            </div>
+            <div class="task-bar-item">
+              <span class="task-bar-icon">📅</span>
+              <span class="task-bar-text">Class Test: ${courseName} on Friday</span>
+            </div>
+            <div class="task-bar-item">
+              <span class="task-bar-icon">📊</span>
+              <span class="task-bar-text">Internal Assessment: ${courseName}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Add the chart and functionality for the to-do list here
+      loadChart();
+      loadTodoList();
     }
 
-    // Generate random progress value (0-100)
-    const randomProgress = Math.floor(Math.random() * 101);
-    setProgress(randomProgress);
+    // Function to load the chart (activity graph)
+    function loadChart() {
+      const ctx = document.getElementById('activityChart').getContext('2d');
+      
+      function generateRandomData() {
+        return Array.from({ length: 7 }, () => Math.floor(Math.random() * 101));
+      }
 
-    // Daily Activity Graph (Chart.js)
-    const ctx = document.getElementById('activityChart').getContext('2d');
-
-    // Generate random activity data for the week (7 days)
-    function generateRandomData() {
-      return Array.from({ length: 7 }, () => Math.floor(Math.random() * 101));
-    }
-
-    const activityChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-        datasets: [{
-          label: 'Activity Level',
-          data: generateRandomData(),
-          borderColor: 'rgba(0, 123, 255, 1)', // Blue color
-          backgroundColor: 'rgba(0, 123, 255, 0.2)',
-          fill: true,
-          tension: 0.4
-        }]
-      },
-      options: {
-        responsive: true,
-        scales: {
-          y: {
-            beginAtZero: true,
-            max: 110 // Maximum Y value for the graph
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [{
+            label: 'Activity Level',
+            data: generateRandomData(),
+            borderColor: 'rgba(0, 123, 255, 1)',
+            backgroundColor: 'rgba(0, 123, 255, 0.2)',
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 110
+            }
           }
         }
-      }
-    });
-
-    // Course Selection Interactivity
-    const courseList = document.getElementById('courseList');
-
-    courseList.addEventListener('click', (event) => {
-      const selectedCourse = event.target.closest('li'); // Check if an LI was clicked
-      if (selectedCourse) {
-        const courseName = selectedCourse.textContent.trim();
-        alert(`You have selected: ${courseName}`);
-      }
-    });
-  </script>
-</body>
-</html>
