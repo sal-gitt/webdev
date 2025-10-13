@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Adaptive Academic Plan Scheduler</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .controls {
+      margin-bottom: 20px;
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .controls label {
+      font-weight: bold;
+    }
+
+    .nodes, .tasks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      justify-content: center;
+    }
+
+    .node, .task {
+      background: #fff;
+      border: 2px solid #ccc;
+      padding: 10px;
+      border-radius: 8px;
+      width: 250px;
+      position: relative;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      transition: background 0.3s;
+    }
+
+    .node.completed {
+      background-color: #c8e6c9;
+      border-color: #4caf50;
+    }
+
+    .node.ineligible {
+      opacity: 0.4;
+      border-color: #aaa;
+    }
+
+    .highlight {
+      background-color: #fff9c4 !important;
+    }
+
+    .step-btn {
+      padding: 8px 16px;
+      margin: 5px;
+      background: #2196f3;
+      border: none;
+      color: white;
+      font-weight: bold;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .step-btn:hover {
+      background: #1976d2;
+    }
+
+    .tasks-section {
+      margin-top: 40px;
+    }
+
+    .task {
+      border-color: #ff9800;
+      background-color: #ffe0b2;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Adaptive Academic Plan Scheduler</h1>
+
+<div class="controls">
+  <label>
+    Learning Speed Factor:
+    <input type="number" id="speedInput" step="0.1" value="1.0" />
+  </label>
+
+  <label>
+    Daily Available Time (min):
+    <input type="number" id="timeInput" value="90" />
+  </label>
+
+  <button class="step-btn" onclick="runAnimation()">Run Scheduler</button>
+</div>
+
+<h2>Learning Nodes</h2>
+<div class="nodes" id="nodeContainer"></div>
+
+<div class="tasks-section">
+  <h2>Selected Tasks for Today</h2>
+  <div class="tasks" id="taskContainer"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script>
+  const nodesData = [
+    { id: "N1", title: "Intro to Algebra", basePriority: 10, prerequisites: [], completed: false, instructorTagged: false, difficultyScore: 3, estimatedTime: 30 },
+    { id: "N2", title: "Linear Equations", basePriority: 8, prerequisites: ["N1"], completed: false, instructorTagged: true, difficultyScore: 5, estimatedTime: 40 },
+    { id: "N3", title: "Quadratic Equations", basePriority: 7, prerequisites: ["N2"], completed: false, instructorTagged: false, difficultyScore: 7, estimatedTime: 45 },
+    { id: "N4", title: "Algebra Review", basePriority: 5, prerequisites: ["N1", "N2", "N3"], completed: false, instructorTagged: false, difficultyScore: 4, estimatedTime: 20 }
+  ];
+
+  let nodes = JSON.parse(JSON.stringify(nodesData)); // deep copy
+  const nodeContainer = document.getElementById("nodeContainer");
+  const taskContainer = document.getElementById("taskContainer");
+
+  const getStudentState = () => ({
+    speed: parseFloat(document.getElementById("speedInput").value),
+    availableTime: parseInt(document.getElementById("timeInput").value),
+    completed: nodes.filter(n => n.completed).map(n => n.id)
+  });
+
+  function renderNodes() {
+    nodeContainer.innerHTML = "";
+    nodes.forEach((node, idx) => {
+      const div = document.createElement("div");
+      div.className = "node" + (node.completed ? " completed" : "");
+      div.innerHTML = `
+        <strong>${node.id}: ${node.title}</strong><br>
+        Base Priority: ${node.basePriority}<br>
+        Difficulty: ${node.difficultyScore}<br>
+        Time: ${node.estimatedTime} min<br>
+        Prereqs: ${node.prerequisites.join(", ") || "None"}
+      `;
+      div.onclick = () => {
+        node.completed = !node.completed;
+        renderNodes();
+      };
+      nodeContainer.appendChild(div);
+      node._el = div; // store element reference
+    });
+  }
+
+  function calculatePriority(node, student) {
+    let p = node.basePriority;
+    p += node.instructorTagged ? 3 : 0;
+    p += node.difficultyScore / student.speed;
+    return p;
+  }
+
+  async function runAnimation() {
+    renderNodes();
+    taskContainer.innerHTML = "";
+    const student = getStudentState();
+
+    const tl = gsap.timeline();
+
+    // Step 1: Filter eligible
+    const eligible = nodes.filter(n =>
+      n.prerequisites.every(pid => student.completed.includes(pid))
+    );
+
+    nodes.forEach(n => {
+      if (!eligible.includes(n)) {
+        n._el.classList.add("ineligible");
+      } else {
+        n._el.classList.remove("ineligible");
+      }
+    });
+
+    tl.to(".node", {
+      duration: 0.5,
+      stagger: 0.2,
+      opacity: (i, el) => el.classList.contains("ineligible") ? 0.3 : 1
+    });
+
+    // Step 2: Calculate priorities
+    eligible.forEach(n => {
+      n.priority = calculatePriority(n, student);
+    });
+
+    tl.addLabel("calculatePriority");
+    tl.to(eligible.map(n => n._el), {
+      duration: 0.5,
+      backgroundColor: "#fff176",
+      repeat: 1,
+      yoyo: true,
+      stagger: 0.2
+    });
+
+    // Step 3: Sort nodes
+    eligible.sort((a, b) => b.priority - a.priority);
+
+    // Reorder elements visually
+    eligible.forEach((n, idx) => {
+      tl.to(n._el, { duration: 0.5, x: (idx - nodes.indexOf(n)) * 20 }, "<");
+    });
+
+    // Step 4: Select tasks based on time
+    let timeLeft = student.availableTime;
+    const tasks = [];
+    for (const node of eligible) {
+      const time = node.estimatedTime * student.speed;
+      if (time <= timeLeft) {
+        tasks.push({ ...node, actualTime: Math.round(time) });
+        timeLeft -= time;
+      }
+    }
+
+    // Step 5: Animate selected tasks
+    tl.addLabel("selectTasks");
+    tasks.forEach((t, idx) => {
+      tl.to(t._el, {
+        duration: 0.6,
+        borderColor: "#ff9800",
+        backgroundColor: "#ffe0b2",
+        scale: 1.05,
+        onComplete: () => {
+          const div = document.createElement("div");
+          div.className = "task";
+          div.innerHTML = `<strong>${t.id}</strong>: ${t.title}<br>
+            Priority: ${t.priority.toFixed(2)}<br>
+            Est. Time: ${t.actualTime} min`;
+          taskContainer.appendChild(div);
+        }
+      }, "+=0.1");
+    });
+  }
+
+  renderNodes();
+</script>
+
+</body>
+</html>
