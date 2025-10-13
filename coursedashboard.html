@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="dashboard">
+    <!-- Circular Progress Bar and Daily Activity Graph (Top Half) -->
+    <div class="top-section">
+      <!-- Circular Progress Bar -->
+      <div class="progress-container">
+        <div class="progress-ring">
+          <svg width="120" height="120" viewBox="0 0 120 120">
+            <circle class="progress-ring__circle" stroke="white" stroke-width="10" fill="transparent" r="52" cx="60" cy="60" />
+          </svg>
+          <div class="progress-text">0%</div>
+        </div>
+      </div>
+
+      <!-- Daily Activity Graph -->
+      <div class="activity-graph">
+        <canvas id="activityChart"></canvas>
+      </div>
+    </div>
+
+    <!-- To-Do List and Task Bar (Bottom Half) -->
+    <div class="bottom-section">
+      <!-- To-Do List -->
+      <div class="todo-list-container">
+        <h3>Today's Tasks</h3>
+        <ul id="todoList">
+          <!-- Tasks will be dynamically added here -->
+        </ul>
+        <input type="text" id="newTask" placeholder="Add a new task..." />
+        <button id="addTaskBtn">Add Task</button>
+      </div>
+
+      <!-- Task Bar -->
+      <div class="task-bar">
+        <div class="task-bar-item">
+          <span class="task-bar-icon">📝</span>
+          <span class="task-bar-text">Lesson Review: Math Chapter 5</span>
+        </div>
+        <div class="task-bar-item">
+          <span class="task-bar-icon">📅</span>
+          <span class="task-bar-text">Class Test: Physics on Friday</span>
+        </div>
+        <div class="task-bar-item">
+          <span class="task-bar-icon">📊</span>
+          <span class="task-bar-text">Internal Assessment: Chemistry</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
