@@ -3,11 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Neon Member Login</title>
+  <title>Secure Login</title>
 
-  <!-- Google Font -->
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
-  <!-- Font Awesome Icons -->
+  <!-- Professional Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
 
   <style>
@@ -22,8 +21,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at top left, #0f2027, #203a43, #2c5364);
-      font-family: 'Poppins', sans-serif;
+      background: radial-gradient(circle at top left, #0a0a0a, #141414, #000);
+      font-family: 'Inter', sans-serif;
       overflow: hidden;
       color: #fff;
     }
@@ -48,21 +47,20 @@
     .login-box {
       position: relative;
       z-index: 1;
-      width: 350px;
-      padding: 40px 30px;
-      background: rgba(0, 255, 200, 0.08);
+      width: 360px;
+      padding: 45px 35px;
+      background: linear-gradient(to bottom, #222, #111);
       border-radius: 12px;
-      backdrop-filter: blur(8px);
-      box-shadow: 0 0 25px rgba(0, 255, 200, 0.3);
-      border: 1px solid rgba(0, 255, 200, 0.2);
+      border: 1px solid rgba(255, 215, 0, 0.2);
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.1);
       text-align: center;
     }
 
     .login-box h2 {
-      color: #9ef3dd;
-      font-weight: 500;
+      color: #ffeb3b;
+      font-weight: 600;
       letter-spacing: 1px;
-      margin-bottom: 25px;
+      margin-bottom: 30px;
     }
 
     .input-box {
@@ -75,14 +73,14 @@
       left: 12px;
       top: 50%;
       transform: translateY(-50%);
-      color: #0ef;
+      color: #ffeb3b;
       opacity: 0.8;
     }
 
     .input-box input {
       width: 100%;
-      padding: 12px 40px 12px 40px;
-      background: rgba(255, 255, 255, 0.1);
+      padding: 12px 40px;
+      background: rgba(255, 255, 255, 0.07);
       border: none;
       border-radius: 6px;
       color: #fff;
@@ -92,57 +90,47 @@
     }
 
     .input-box input:focus {
-      background: rgba(255, 255, 255, 0.2);
-      box-shadow: 0 0 10px #00ffcc;
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 0 8px rgba(255, 215, 0, 0.4);
     }
 
-    .login-btn, .register-btn {
+    .login-btn, .signin-btn {
       width: 100%;
       padding: 12px;
       border: none;
       border-radius: 6px;
-      margin-top: 10px;
+      margin-top: 20px;
       font-weight: 600;
       cursor: pointer;
       transition: 0.3s;
     }
 
     .login-btn {
-      background: #e0f7fa;
-      color: #0a2f3e;
+      background: linear-gradient(to right, #ffeb3b, #fdd835);
+      color: #111;
     }
 
     .login-btn:hover {
-      background: #b2ebf2;
+      background: linear-gradient(to right, #fdd835, #ffeb3b);
+      box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
     }
 
-    .register-btn {
-      background: linear-gradient(to right, #00e5ff, #00bfa5);
-      color: #fff;
-      margin-top: 20px;
+    .signin-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 215, 0, 0.5);
+      color: #ffeb3b;
     }
 
-    .register-btn:hover {
-      background: linear-gradient(to right, #00bfa5, #00e5ff);
-      box-shadow: 0 0 15px rgba(0,255,200,0.5);
+    .signin-btn:hover {
+      background: rgba(255, 215, 0, 0.15);
+      box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
     }
 
-    .extra {
-      margin-top: 10px;
-      font-size: 13px;
-    }
-
-    .extra a {
-      color: #fff;
-      text-decoration: none;
-    }
-
-    .extra span {
-      color: #00ffcc;
-    }
-
-    .extra span:hover {
-      text-decoration: underline;
+    @media screen and (max-width: 420px) {
+      .login-box {
+        width: 90%;
+        padding: 35px 25px;
+      }
     }
   </style>
 </head>
@@ -152,7 +140,7 @@
   </div>
 
   <div class="login-box">
-    <h2>MEMBER LOGIN</h2>
+    <h2>LOGIN</h2>
     <form>
       <div class="input-box">
         <i class="fa fa-user"></i>
@@ -164,12 +152,7 @@
       </div>
 
       <button type="submit" class="login-btn">LOGIN</button>
-
-      <div class="extra">
-        <a href="#">Forgot Password? <span>Click Here</span></a>
-      </div>
-
-      <button type="button" class="register-btn">REGISTER</button>
+      <button type="button" class="signin-btn">SIGN IN</button>
     </form>
   </div>
 
@@ -200,7 +183,7 @@
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(0,255,200,0.6)';
+        ctx.fillStyle = 'rgba(255,215,0,0.8)';
         ctx.fill();
       }
 
@@ -213,7 +196,7 @@
             ctx.beginPath();
             ctx.moveTo(points[i].x, points[i].y);
             ctx.lineTo(points[j].x, points[j].y);
-            ctx.strokeStyle = `rgba(0,255,200,${1 - dist / 120})`;
+            ctx.strokeStyle = `rgba(255,215,0,${1 - dist / 120})`;
             ctx.stroke();
           }
         }
