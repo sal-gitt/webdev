@@ -50,6 +50,8 @@
       position: relative;
       width: 150px;
       height: 150px;
+      cursor: pointer;
+      transition: transform 0.3s ease;
     }
 
     .progress-ring {
@@ -61,6 +63,7 @@
     .progress-ring__circle {
       transform: rotate(-90deg);
       transition: stroke-dashoffset 0.35s;
+      stroke-linecap: round;
     }
 
     .progress-text {
@@ -70,7 +73,30 @@
       transform: translate(-50%, -50%);
       font-size: 1.5rem;
       font-weight: bold;
-      color: white;
+      color: #4a90e2;
+      user-select: none;
+    }
+
+    /* Progress ring pulse on hover */
+    .progress-container:hover {
+      animation: pulse 1.5s infinite ease-in-out;
+      box-shadow:
+        inset 0 0 15px rgba(74,144,226,0.6),
+        0 6px 20px rgba(74,144,226,0.45);
+      transform: scale(1.08);
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        box-shadow:
+          inset 0 0 15px rgba(74,144,226,0.6),
+          0 6px 20px rgba(74,144,226,0.45);
+      }
+      50% {
+        box-shadow:
+          inset 0 0 25px rgba(74,144,226,0.85),
+          0 10px 35px rgba(74,144,226,0.7);
+      }
     }
 
     /* Activity Graph */
@@ -105,32 +131,82 @@
       margin-bottom: 1rem;
     }
 
+    /* To-Do list item fade-in and check-off */
     #todoList li {
-      display: flex;
-      justify-content: space-between;
+      opacity: 0;
+      transform: translateX(-15px);
+      animation: fadeInSlide 0.5s forwards;
+      position: relative;
+      cursor: pointer;
+      user-select: none;
       padding: 0.5rem;
       border-bottom: 1px solid #ddd;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      border-radius: 4px;
     }
 
+    @keyframes fadeInSlide {
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    /* Checked task style */
+    #todoList li.completed {
+      text-decoration: line-through;
+      color: #888;
+      background: rgba(74, 144, 226, 0.1);
+    }
+
+    /* Checkmark animation */
+    #todoList li.completed::after {
+      content: "✓";
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%) scale(0);
+      color: #4a90e2;
+      font-weight: 700;
+      animation: checkmarkPop 0.3s forwards;
+    }
+
+    @keyframes checkmarkPop {
+      to {
+        transform: translateY(-50%) scale(1);
+      }
+    }
+
+    /* Input and Add Task button */
     #newTask {
       width: 80%;
       padding: 0.5rem;
       margin-right: 0.5rem;
       border: 1px solid #ddd;
       border-radius: 4px;
+      transition: box-shadow 0.3s ease;
+    }
+
+    #newTask:focus {
+      background: rgba(255 255 255 / 0.6);
+      box-shadow: 0 0 10px 2px #4a90e2;
+      outline: none;
     }
 
     #addTaskBtn {
-      padding: 0.5rem;
-      background-color: #007bff;
+      padding: 0.5rem 1rem;
+      background-color: #4a90e2;
       color: white;
       border: none;
       border-radius: 4px;
       cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.3s ease;
     }
 
-    #addTaskBtn:hover {
-      background-color: #0056b3;
+    /* Add Task button press scale */
+    #addTaskBtn:active {
+      transform: scale(0.95);
+      box-shadow: 0 4px 10px rgba(53, 122, 189, 0.6);
     }
 
     /* Task Bar */
@@ -149,15 +225,25 @@
       border-radius: 8px;
       padding: 0.5rem;
       box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      cursor: default;
+    }
+
+    /* Task bar items hover scale and shadow */
+    .task-bar-item:hover {
+      transform: scale(1.03);
+      box-shadow: 0 12px 32px rgba(74, 144, 226, 0.25);
     }
 
     .task-bar-icon {
       margin-right: 0.5rem;
       font-size: 1.2rem;
+      user-select: none;
     }
 
     .task-bar-text {
       font-size: 1rem;
+      user-select: none;
     }
   </style>
 </head>
@@ -166,18 +252,28 @@
     <!-- Circular Progress Bar and Daily Activity Graph (Top Half) -->
     <div class="top-section">
       <!-- Circular Progress Bar -->
-      <div class="progress-container">
+      <div class="progress-container" aria-label="Progress ring showing completion percentage" role="img">
         <div class="progress-ring">
           <svg width="120" height="120" viewBox="0 0 120 120">
-            <circle class="progress-ring__circle" stroke="white" stroke-width="10" fill="transparent" r="52" cx="60" cy="60" />
+            <circle
+              class="progress-ring__circle"
+              stroke="#4a90e2"
+              stroke-width="10"
+              fill="transparent"
+              r="52"
+              cx="60"
+              cy="60"
+              stroke-dasharray="326.7256"
+              stroke-dashoffset="326.7256"
+            />
           </svg>
-          <div class="progress-text">0%</div>
+          <div class="progress-text" aria-live="polite" aria-atomic="true">0%</div>
         </div>
       </div>
 
       <!-- Daily Activity Graph -->
       <div class="activity-graph">
-        <canvas id="activityChart"></canvas>
+        <canvas id="activityChart" aria-label="Line chart showing daily activity level" role="img"></canvas>
       </div>
     </div>
 
@@ -186,25 +282,31 @@
       <!-- To-Do List -->
       <div class="todo-list-container">
         <h3>Today's Tasks</h3>
-        <ul id="todoList">
+        <ul id="todoList" aria-live="polite" aria-atomic="true">
           <!-- Tasks will be dynamically added here -->
         </ul>
-        <input type="text" id="newTask" placeholder="Add a new task..." />
-        <button id="addTaskBtn">Add Task</button>
+        <input
+          type="text"
+          id="newTask"
+          placeholder="Add a new task..."
+          aria-label="Add a new task"
+          autocomplete="off"
+        />
+        <button id="addTaskBtn" aria-label="Add task button">Add Task</button>
       </div>
 
       <!-- Task Bar -->
-      <div class="task-bar">
+      <div class="task-bar" aria-label="Task bar showing current assignments">
         <div class="task-bar-item">
-          <span class="task-bar-icon">📝</span>
+          <span class="task-bar-icon" aria-hidden="true">📝</span>
           <span class="task-bar-text">Lesson Review: Math Chapter 5</span>
         </div>
         <div class="task-bar-item">
-          <span class="task-bar-icon">📅</span>
+          <span class="task-bar-icon" aria-hidden="true">📅</span>
           <span class="task-bar-text">Class Test: Physics on Friday</span>
         </div>
         <div class="task-bar-item">
-          <span class="task-bar-icon">📊</span>
+          <span class="task-bar-icon" aria-hidden="true">📊</span>
           <span class="task-bar-text">Internal Assessment: Chemistry</span>
         </div>
       </div>
@@ -218,6 +320,9 @@
     const radius = circle.r.baseVal.value;
     const circumference = 2 * Math.PI * radius;
     const progressText = document.querySelector('.progress-text');
+
+    circle.style.strokeDasharray = circumference;
+    circle.style.strokeDashoffset = circumference;
 
     function setProgress(progress) {
       const offset = circumference - (progress / 100) * circumference;
@@ -243,10 +348,13 @@
         datasets: [{
           label: 'Activity Level',
           data: generateRandomData(),
-          borderColor: 'rgba(0, 123, 255, 1)',
-          backgroundColor: 'rgba(0, 123, 255, 0.2)',
+          borderColor: 'rgba(74, 144, 226, 1)',
+          backgroundColor: 'rgba(74, 144, 226, 0.2)',
           fill: true,
-          tension: 0.4
+          tension: 0.4,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          borderWidth: 3,
         }]
       },
       options: {
@@ -256,28 +364,59 @@
             beginAtZero: true,
             max: 110
           }
+        },
+        plugins: {
+          legend: {
+            labels: {
+              color: '#4a90e2',
+              font: { weight: 'bold', size: 14 }
+            }
+          }
         }
       }
     });
 
-    // Load To-Do list functionality
+    // To-Do List functionality with micro-interactions
+    const todoList = document.getElementById('todoList');
+
+    function addTask(taskText) {
+      const li = document.createElement('li');
+      li.textContent = taskText;
+      li.style.opacity = '0';
+      li.style.transform = 'translateX(-15px)';
+      // Add click listener to toggle completed state
+      li.addEventListener('click', () => {
+        li.classList.toggle('completed');
+      });
+      todoList.appendChild(li);
+      // Trigger fade-in animation
+      requestAnimationFrame(() => {
+        li.style.opacity = '1';
+        li.style.transform = 'translateX(0)';
+      });
+    }
+
     function loadTodoList() {
       const addTaskBtn = document.getElementById('addTaskBtn');
       const newTaskInput = document.getElementById('newTask');
-      const todoList = document.getElementById('todoList');
 
       addTaskBtn.addEventListener('click', () => {
         const taskText = newTaskInput.value.trim();
         if (taskText) {
-          const li = document.createElement('li');
-          li.textContent = taskText;
-          todoList.appendChild(li);
+          addTask(taskText);
           newTaskInput.value = ''; // Clear the input field
+        }
+      });
+
+      // Support adding tasks by pressing Enter key
+      newTaskInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addTaskBtn.click();
         }
       });
     }
 
-    // Call the function to load the todo list
     loadTodoList();
   </script>
 </body>
