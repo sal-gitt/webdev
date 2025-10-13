@@ -3,35 +3,245 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard</title>
-  <link rel="stylesheet" href="courseselection.css" />
+  <title>Dashboard / Course Selection</title>
+  <style>
+    /* Reset & base styles */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      color: #1c1c1e;
+      padding: 2rem;
+    }
+
+    .dashboard {
+      width: 100%;
+      max-width: 900px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      background: rgba(255 255 255 / 0.3);
+      border-radius: 24px;
+      box-shadow:
+        0 4px 30px rgba(0, 0, 0, 0.05);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border: 1px solid rgba(255 255 255 / 0.25);
+    }
+
+    .top-section, .bottom-section {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .top-section {
+      justify-content: space-around;
+    }
+    .bottom-section {
+      justify-content: center;
+    }
+
+    /* Glass card shared style */
+    .glass-card {
+      position: relative;
+      background: rgba(255 255 255 / 0.15);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(255 255 255 / 0.3);
+      padding: 1.5rem;
+      overflow: hidden;
+      transition: transform 0.3s ease;
+      color: #1c1c1e;
+    }
+    .glass-card:hover {
+      transform: translateY(-6px) perspective(600px) rotateX(1deg) rotateY(1deg);
+    }
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle at top left,
+                 rgba(255 255 255 / 0.2),
+                 rgba(255 255 255 / 0) 60%);
+      pointer-events: none;
+      transition: transform 0.5s ease, opacity 0.5s ease;
+      opacity: 0.6;
+      transform: translate(0,0) scale(0.8);
+      border-radius: 20px;
+    }
+    .glass-card:hover::before {
+      opacity: 0.8;
+      transform: translate(20px, 20px) scale(1);
+    }
+    .glass-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml;utf8,\
+        <svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' opacity='0.02'>\
+        <filter id='noise'><feTurbulence type='fractalNoise' baseFrequency='0.8'/></filter>\
+        <rect width='100%' height='100%' filter='url(#noise)'/></svg>");
+      pointer-events: none;
+      border-radius: 20px;
+    }
+
+    /* Progress Card */
+    .progress-card {
+      width: 200px;
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #1c1c1e;
+    }
+    .progress-ring {
+      position: relative;
+    }
+    .progress-ring svg {
+      transform: rotate(-90deg);
+    }
+    .progress-ring__circle {
+      stroke: #4a90e2;
+      stroke-width: 10;
+      fill: transparent;
+      transition: stroke-dashoffset 0.5s;
+      transform-origin: center;
+    }
+    .progress-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #1c1c1e;
+      pointer-events: none;
+    }
+
+    /* Activity Graph */
+    .activity-card {
+      flex: 1;
+      min-width: 260px;
+      background: rgba(255 255 255 / 0.15);
+      border-radius: 20px;
+      padding: 1rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255 255 255 / 0.3);
+    }
+
+    /* Course Selection Card */
+    .course-card {
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      background: rgba(255 255 255 / 0.15);
+      border-radius: 20px;
+      padding: 1.5rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255 255 255 / 0.3);
+      color: #1c1c1e;
+    }
+    .course-card h3 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #1c1c1e;
+    }
+    .course-card select {
+      width: 100%;
+      padding: 0.7rem 1rem;
+      border: none;
+      border-radius: 12px;
+      background: rgba(255 255 255 / 0.25);
+      color: #1c1c1e;
+      font-size: 1rem;
+      outline: none;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.15);
+      transition: background 0.3s ease;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background-image:
+        linear-gradient(45deg, transparent 50%, #888 50%),
+        linear-gradient(135deg, #888 50%, transparent 50%),
+        linear-gradient(to right, #ccc, #ccc);
+      background-position:
+        calc(100% - 20px) calc(1em + 2px),
+        calc(100% - 15px) calc(1em + 2px),
+        calc(100% - 25px) 0.5em;
+      background-size: 5px 5px, 5px 5px, 1px 1.5em;
+      background-repeat: no-repeat;
+    }
+    .course-card select:focus {
+      background: rgba(255 255 255 / 0.35);
+      box-shadow: 0 0 0 2px #4a90e2;
+    }
+
+    @media (max-width: 640px) {
+      .top-section, .bottom-section {
+        flex-direction: column;
+        align-items: center;
+      }
+      .progress-card, .activity-card, .course-card {
+        width: 100%;
+        max-width: none;
+      }
+    }
+  </style>
 </head>
 <body>
   <div class="dashboard">
     <!-- Circular Progress Bar and Daily Activity Graph (Top Half) -->
     <div class="top-section">
       <!-- Circular Progress Bar -->
-      <div class="progress-container">
+      <div class="progress-card glass-card">
         <div class="progress-ring">
           <svg width="120" height="120" viewBox="0 0 120 120">
-            <circle class="progress-ring__circle" stroke="white" stroke-width="10" fill="transparent" r="52" cx="60" cy="60" />
+            <circle
+              class="progress-ring__circle"
+              r="52"
+              cx="60"
+              cy="60"
+              stroke-dasharray="326.7256"
+              stroke-dashoffset="326.7256"
+            />
           </svg>
           <div class="progress-text">0%</div>
         </div>
       </div>
 
       <!-- Daily Activity Graph -->
-      <div class="activity-graph">
-        <canvas id="activityChart"></canvas>
+      <div class="activity-card glass-card">
+        <canvas id="activityChart" width="400" height="200"></canvas>
       </div>
     </div>
 
     <!-- Course Selection Dropdown (Bottom Half) -->
     <div class="bottom-section">
       <!-- Course Selection -->
-      <div class="course-selection-container">
+      <div class="course-card">
         <h3>Select a Course</h3>
-        <select id="courseSelect">
+        <select id="courseSelect" aria-label="Select a course">
           <option value="" disabled selected>Select a course</option>
           <option value="math">Mathematics</option>
           <option value="phy">Physics</option>
@@ -44,6 +254,75 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="script.js"></script>
+  <script>
+    // Redirect to coursedashboard.html upon course selection
+    document.getElementById('courseSelect').addEventListener('change', function() {
+      const selectedCourse = this.value;
+      if(selectedCourse) {
+        // You can pass the selected course as query param if needed:
+        // window.location.href = `coursedashboard.html?course=${encodeURIComponent(selectedCourse)}`;
+        window.location.href = 'coursedashboard.html';
+      }
+    });
+
+    // (Optional) Simple animation for progress ring example
+    const circle = document.querySelector('.progress-ring__circle');
+    const radius = circle.r.baseVal.value;
+    const circumference = 2 * Math.PI * radius;
+    circle.style.strokeDasharray = circumference;
+    circle.style.strokeDashoffset = circumference;
+
+    function setProgress(percent) {
+      const offset = circumference - (percent / 100) * circumference;
+      circle.style.strokeDashoffset = offset;
+      document.querySelector('.progress-text').textContent = percent + '%';
+    }
+    // Animate from 0 to 75% as example
+    let progress = 0;
+    const interval = setInterval(() => {
+      if (progress >= 75) clearInterval(interval);
+      setProgress(progress);
+      progress++;
+    }, 20);
+
+    // Chart.js example setup for activity graph
+    const ctx = document.getElementById('activityChart').getContext('2d');
+    const activityChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        datasets: [{
+          label: 'Activity',
+          data: [12, 19, 15, 22, 30, 25, 28],
+          fill: true,
+          backgroundColor: 'rgba(74, 144, 226, 0.2)',
+          borderColor: 'rgba(74, 144, 226, 1)',
+          borderWidth: 2,
+          tension: 0.4,
+          pointRadius: 4,
+          pointBackgroundColor: 'rgba(74, 144, 226, 1)',
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: {
+              color: 'rgba(0,0,0,0.05)'
+            }
+          },
+          x: {
+            grid: {
+              display: false
+            }
+          }
+        }
+      }
+    });
+  </script>
 </body>
 </html>
