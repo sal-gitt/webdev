@@ -6,7 +6,6 @@
   <title>Login with Adaptive Effects — Cloud Theme</title>
   <style>
     :root {
-      /* Adjusted to softer sky‑inspired blues */
       --sky-light: #87ceeb;
       --sky-mid: #6ab8f2;
       --sky-deep: #2196f3;
@@ -33,7 +32,6 @@
       color: #fff;
     }
 
-    /* Cloud layers */
     .clouds {
       position: fixed;
       top: 0;
@@ -48,7 +46,6 @@
 
     .clouds .cloud {
       position: absolute;
-      background: var(--cloud-white);
       background: radial-gradient(
         circle at top center,
         var(--cloud-white),
@@ -60,13 +57,11 @@
       filter: blur(8px);
     }
 
-    /* Create multiple cloud instances with different sizes, speeds, positions */
     @keyframes drift {
       0% { transform: translateX(0) translateY(0); }
       100% { transform: translateX(-50%) translateY(0); }
     }
 
-    /* You can adjust durations for parallax effect */
     .clouds .cloud.one {
       width: 300px; height: 100px;
       top: 10%;
@@ -211,7 +206,6 @@
       box-shadow: 0 0 16px var(--blue-glow);
     }
 
-    /* Fallback for no backdrop-filter support */
     @supports not ((-webkit-backdrop-filter: blur(12px)) or (backdrop-filter: blur(12px))) {
       .login-container {
         backdrop-filter: none;
@@ -278,32 +272,14 @@
   </div>
 
   <script>
-    function isHighPerformanceDevice() {
-      const cores = navigator.hardwareConcurrency || 1;
-      const width = window.innerWidth || 0;
-      const height = window.innerHeight || 0;
-      const deviceMem = navigator.deviceMemory || 0;
-      if (cores >= 4 && deviceMem >= 4 && Math.min(width, height) >= 360) {
-        return true;
-      }
-      return false;
-    }
-    function applyStyleVariant() {
-      if (isHighPerformanceDevice()) {
-        document.documentElement.classList.add('heavy');
-      } else {
-        document.documentElement.classList.remove('heavy');
-      }
-    }
-    window.addEventListener('DOMContentLoaded', applyStyleVariant);
-    window.addEventListener('resize', applyStyleVariant);
-
     const studentRadio = document.getElementById('studentRadio');
     const teacherRadio = document.getElementById('teacherRadio');
     const form = document.getElementById('loginForm');
+
     function updateFormAction() {
       form.action = studentRadio.checked ? '/student-login' : '/teacher-login';
     }
+
     window.addEventListener('DOMContentLoaded', updateFormAction);
     studentRadio.addEventListener('change', updateFormAction);
     teacherRadio.addEventListener('change', updateFormAction);
