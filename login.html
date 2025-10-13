@@ -2,165 +2,232 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Simple Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Member Login</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
   <style>
-    /* Earth & Sky Palette */
-    :root {
-      --earth-brown: #7B5E57;
-      --olive-green: #9AA87C;
-      --mountain-blue: #49759C;
-      --cloud-gray: #C5CFD6;
-      --light-beige: #F4F1DE;
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
     }
 
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      margin: 0;
       height: 100vh;
       display: flex;
-      justify-content: center;
       align-items: center;
-      background: linear-gradient(135deg, var(--mountain-blue) 0%, var(--olive-green) 80%);
-      background-repeat: no-repeat;
-      background-size: cover;
-      color: var(--earth-brown);
+      justify-content: center;
+      background: radial-gradient(circle at top left, #0f2027, #203a43, #2c5364);
+      font-family: 'Poppins', sans-serif;
+      overflow: hidden;
+      color: #fff;
     }
 
-    .login-container {
-      background: rgba(244, 241, 222, 0.85); /* light beige with opacity */
-      border-radius: 14px;
-      box-shadow: 0 10px 30px rgba(123, 94, 87, 0.4);
-      padding: 35px 45px;
-      width: 360px;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(123, 94, 87, 0.3);
-    }
-
-    h2 {
-      margin-bottom: 28px;
-      text-align: center;
-      font-weight: 700;
-      font-size: 2rem;
-      color: var(--earth-brown);
-      text-shadow: 1px 1px 2px rgba(154, 168, 124, 0.6);
-    }
-
-    label {
-      display: block;
-      margin: 16px 0 7px;
-      font-weight: 600;
-      color: var(--earth-brown);
-      user-select: none;
-    }
-
-    input[type="text"],
-    input[type="date"] {
+    /* Background animation canvas */
+    .background {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 0;
       width: 100%;
-      padding: 10px 14px;
-      box-sizing: border-box;
-      border: 2px solid var(--olive-green);
-      border-radius: 7px;
-      font-size: 1rem;
-      color: var(--earth-brown);
-      background: var(--light-beige);
-      transition: border-color 0.3s ease;
-      outline-offset: 2px;
+      height: 100%;
     }
 
-    input[type="text"]:focus,
-    input[type="date"]:focus {
-      border-color: var(--mountain-blue);
-      box-shadow: 0 0 10px var(--mountain-blue);
-      background: #fefcf3;
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
     }
 
-    .user-type {
-      margin-bottom: 28px;
+    /* Login Box */
+    .login-box {
+      position: relative;
+      z-index: 1;
+      width: 350px;
+      padding: 40px 30px;
+      background: rgba(0, 255, 200, 0.08);
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 25px rgba(0, 255, 200, 0.3);
+      border: 1px solid rgba(0, 255, 200, 0.2);
       text-align: center;
-      color: var(--earth-brown);
-      font-weight: 600;
     }
 
-    .user-type label {
-      margin: 0 18px;
-      cursor: pointer;
-      user-select: none;
-      font-size: 1rem;
+    .login-box h2 {
+      color: #9ef3dd;
+      font-weight: 500;
+      letter-spacing: 1px;
+      margin-bottom: 25px;
     }
 
-    .user-type input[type="radio"] {
-      margin-right: 6px;
-      accent-color: var(--earth-brown);
-      cursor: pointer;
+    .input-box {
+      position: relative;
+      margin-bottom: 20px;
     }
 
-    button {
+    .input-box i {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #0ef;
+      opacity: 0.8;
+    }
+
+    .input-box input {
       width: 100%;
-      padding: 13px;
-      background: var(--earth-brown);
+      padding: 12px 40px 12px 40px;
+      background: rgba(255, 255, 255, 0.1);
       border: none;
-      color: var(--light-beige);
-      font-size: 1.1rem;
-      font-weight: 700;
-      border-radius: 9px;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+      transition: 0.3s;
+    }
+
+    .input-box input:focus {
+      background: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 0 10px #00ffcc;
+    }
+
+    .login-btn, .register-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 6px;
+      margin-top: 10px;
+      font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 7px 15px rgba(123, 94, 87, 0.5);
-      transition: background-color 0.3s ease, box-shadow 0.3s ease;
-      user-select: none;
+      transition: 0.3s;
     }
 
-    button:hover {
-      background: var(--mountain-blue);
-      box-shadow: 0 10px 22px rgba(73, 117, 156, 0.7);
+    .login-btn {
+      background: #e0f7fa;
+      color: #0a2f3e;
     }
 
-    button:active {
-      transform: translateY(2px);
+    .login-btn:hover {
+      background: #b2ebf2;
     }
 
-    /* Responsive tweak */
-    @media (max-width: 400px) {
-      .login-container {
-        width: 90vw;
-        padding: 28px 22px;
-      }
+    .register-btn {
+      background: linear-gradient(to right, #00e5ff, #00bfa5);
+      color: #fff;
+      margin-top: 20px;
+    }
+
+    .register-btn:hover {
+      background: linear-gradient(to right, #00bfa5, #00e5ff);
+      box-shadow: 0 0 15px rgba(0,255,200,0.5);
+    }
+
+    .extra {
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .extra a {
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .extra span {
+      color: #00ffcc;
+    }
+
+    .extra span:hover {
+      text-decoration: underline;
     }
   </style>
 </head>
 <body>
-  <div class="login-container">
-    <h2>Login</h2>
+  <div class="background">
+    <canvas id="network"></canvas>
+  </div>
 
-    <div class="user-type">
-      <label><input type="radio" name="userType" value="student" checked /> Student</label>
-      <label><input type="radio" name="userType" value="teacher" /> Teacher</label>
-    </div>
+  <div class="login-box">
+    <h2>MEMBER LOGIN</h2>
+    <form>
+      <div class="input-box">
+        <i class="fa fa-user"></i>
+        <input type="text" placeholder="Username" required />
+      </div>
+      <div class="input-box">
+        <i class="fa fa-lock"></i>
+        <input type="password" placeholder="Password" required />
+      </div>
 
-    <form id="loginForm" method="POST">
-      <label for="rollno">Roll No</label>
-      <input type="text" id="rollno" name="rollno" placeholder="Enter your Roll No" required />
+      <button type="submit" class="login-btn">LOGIN</button>
 
-      <label for="dob">Date of Birth</label>
-      <input type="date" id="dob" name="dob" required />
+      <div class="extra">
+        <a href="#">Forgot Password? <span>Click Here</span></a>
+      </div>
 
-      <button type="submit">Sign In</button>
+      <button type="button" class="register-btn">REGISTER</button>
     </form>
   </div>
 
   <script>
-    const studentRadio = document.querySelector('input[name="userType"][value="student"]');
-    const teacherRadio = document.querySelector('input[name="userType"][value="teacher"]');
-    const form = document.getElementById('loginForm');
+    const canvas = document.getElementById('network');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
 
-    function updateFormAction() {
-      form.action = studentRadio.checked ? '/student-login' : '/teacher-login';
+    let points = [];
+    for (let i = 0; i < 50; i++) {
+      points.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+      });
     }
 
-    window.addEventListener('DOMContentLoaded', updateFormAction);
-    studentRadio.addEventListener('change', updateFormAction);
-    teacherRadio.addEventListener('change', updateFormAction);
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let p of points) {
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,255,200,0.6)';
+        ctx.fill();
+      }
+
+      for (let i = 0; i < points.length; i++) {
+        for (let j = i + 1; j < points.length; j++) {
+          const dx = points[i].x - points[j].x;
+          const dy = points[i].y - points[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 120) {
+            ctx.beginPath();
+            ctx.moveTo(points[i].x, points[i].y);
+            ctx.lineTo(points[j].x, points[j].y);
+            ctx.strokeStyle = `rgba(0,255,200,${1 - dist / 120})`;
+            ctx.stroke();
+          }
+        }
+      }
+
+      requestAnimationFrame(draw);
+    }
+
+    draw();
+
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
   </script>
 </body>
 </html>
