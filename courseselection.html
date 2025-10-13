@@ -174,7 +174,7 @@
     </div>
   </div>
 
-  <script>
+<script>
     // Function to load the new page content (To-Do list and task bar)
     function loadCoursePage(courseName) {
       const dashboard = document.getElementById('dashboard');
@@ -234,7 +234,7 @@
 
       // Add the chart and functionality for the to-do list here
       loadChart();
-      loadTodoList();
+      loadTodoList(courseName);
     }
 
     // Function to load the chart (activity graph)
@@ -267,3 +267,31 @@
             }
           }
         }
+      });
+    }
+
+    // Function to load the To-Do List and handle adding tasks
+    function loadTodoList(courseName) {
+      const addTaskBtn = document.getElementById('addTaskBtn');
+      const newTaskInput = document.getElementById('newTask');
+      const todoList = document.getElementById('todoList');
+
+      addTaskBtn.addEventListener('click', () => {
+        const taskText = newTaskInput.value.trim();
+        if (taskText) {
+          const li = document.createElement('li');
+          li.textContent = `${taskText} for ${courseName}`;
+          todoList.appendChild(li);
+          newTaskInput.value = ''; // Clear the input field
+        }
+      });
+    }
+
+    // Example usage: Load content for 'Mathematics' course
+    document.getElementById('mathBtn').addEventListener('click', () => loadCoursePage('Mathematics'));
+    document.getElementById('phyBtn').addEventListener('click', () => loadCoursePage('Physics'));
+    document.getElementById('chemBtn').addEventListener('click', () => loadCoursePage('Chemistry'));
+    document.getElementById('bioBtn').addEventListener('click', () => loadCoursePage('Biology'));
+    document.getElementById('csBtn').addEventListener('click', () => loadCoursePage('Computer Science'));
+
+</script>
