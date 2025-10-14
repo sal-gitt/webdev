@@ -115,6 +115,7 @@ class Node {
     private double finalPriority;
     private boolean isFragmentable;
     private double minFragmentSize = 15.0;
+    private LocalDate testDate;
 
     public Node(String id, String title, double basePriority, List<String> prerequisites,
                 boolean instructorTagged, double difficultyScore) {
@@ -205,6 +206,16 @@ class Node {
         this.minFragmentSize = minFragmentSize;
     }
 
+    // New test date related methods
+    public void setTestDate(LocalDate date) {
+        this.testDate = date;
+    }
+
+    public Optional<Integer> getDaysUntilTest() {
+        if (testDate == null) return Optional.empty();
+        return Optional.of((int) ChronoUnit.DAYS.between(LocalDate.now(), testDate));
+    }
+
     @Override
     public String toString() {
         return "Node{" +
@@ -280,6 +291,30 @@ class PriorityCalculator {
 
         return Math.max(0, priority);
     }
+
+    // Overloaded method to support Node's internal testDate (preferred)
+    public static double calculate(Node node, Student student) {
+        double priority = node.getBasePriority();
+
+        long daysSinceReview = node.daysSinceLastReview();
+        priority -= DECAY_RATE * daysSinceReview;
+
+        int fails = student.getFailedAttempts(node.getId());
+        double timeSpent = student.getAvgTimeSpent(node.getId());
+        double difficultyScore = fails + (timeSpent / 10.0);
+
+        priority += DIFFICULTY_BOOST * difficultyScore / student.getLearningSpeedFactor();
+
+        if (node.isInstructorTagged()) priority += INSTRUCTOR_BOOST;
+        if (node.isReview()) priority += REVIEW_BOOST;
+
+        node.getDaysUntilTest().ifPresent(daysLeft -> {
+            double scaledTestBoost = TEST_BOOST * (1.0 + (7.0 - Math.min(daysLeft, 7)) / 7.0);
+            priority += scaledTestBoost;
+        });
+
+        return Math.max(0, priority);
+    }
 }
 
 // === TimeEstimator Class ===
@@ -292,24 +327,40 @@ class TimeEstimator {
             baseTime = student.getAvgTimeSpent(node.getId());
             if (baseTime <= 0) baseTime = DEFAULT_ESTIMATED_TIME;
         }
+
+        // Add difficulty scaling
+        baseTime *= (1 + node.getDifficultyScore() * 0.05);
+
         return baseTime * student.getLearningSpeedFactor();
     }
 }
 
 // === SchedulerEngine Class ===
 class SchedulerEngine {
-    private final Set<Integer> reviewDays;
+    private final Map<Integer, Double> reviewScheduleWeights;
     private final boolean debug;
+    private int fragmentationCooldownDays = 1;
 
-    public SchedulerEngine(Set<Integer> reviewDays, boolean debug) {
-        this.reviewDays = reviewDays;
+    public SchedulerEngine(Map<Integer, Double> reviewScheduleWeights, boolean debug) {
+        this.reviewScheduleWeights = reviewScheduleWeights;
         this.debug = debug;
+    }
+
+    public void setFragmentationCooldownDays(int days) {
+        this.fragmentationCooldownDays = days;
     }
 
     public void markNodeCompleted(Node node, Student student) {
         node.markCompleted();
         student.markNodeCompleted(node.getId());
         node.setLastCompletedDate(LocalDate.now());
+        if (debug) {
+            System.out.printf("Node %s marked completed.\n", node.getId());
+        }
+    }
+
+    public double getReviewWeightForDay(long days) {
+        return reviewScheduleWeights.getOrDefault((int) days, 1.0);
     }
 
     public List<Task> generateTasks(List<Node> allNodes, Student student, Map<String, Integer> daysUntilTestMap) {
@@ -325,104 +376,161 @@ class SchedulerEngine {
             boolean isReviewDue = isReviewDue(node);
             node.setReview(isReviewDue);
 
-            double priority = PriorityCalculator.calculate(node, student, daysUntilTestMap);
+            double priority = PriorityCalculator.calculate(node, student);
             double estimatedTime = TimeEstimator.estimate(node, student);
+
+            // Modify priority with review weight if applicable
+            if (isReviewDue) {
+                double reviewWeight = getReviewWeightForDay(node.daysSinceLastReview());
+                priority += reviewWeight * 2.0; // Optional boost proportional to weight
+            }
 
             node.setFinalPriority(priority);
             node.setEstimatedTime(estimatedTime);
 
             if (debug) {
-                System.out.printf("DEBUG: [%s] Priority=%.2f (fails=%d, avgTime=%.1f, isReview=%b, isTest=%b)\n",
+                System.out.printf("DEBUG: [%s] Priority=%.2f (fails=%d, avgTime=%.1f, isReview=%b, testDue=%b)\n",
                         node.getId(), priority,
                         student.getFailedAttempts(node.getId()),
                         student.getAvgTimeSpent(node.getId()),
-                        node.isReview(), daysUntilTestMap.containsKey(node.getId()));
+                        node.isReview(), node.getDaysUntilTest().isPresent());
             }
         }
 
         eligibleNodes.sort(Comparator.comparingDouble(Node::getFinalPriority).reversed());
 
         for (Node node : eligibleNodes) {
-            double totalTime = node.getEstimatedTime();
-            double completedTime = student.getPartialCompletion(node.getId());
-            double remainingNodeTime = totalTime - completedTime;
+            if (remainingTime <= 0) break;
 
-            if (remainingNodeTime <= 0) {
-                markNodeCompleted(node, student);
-                continue;
-            }
-
-            if (remainingNodeTime <= remainingTime) {
-                finalTasks.add(new Task(node.getId(), node.getTitle(),
-                        node.isReview() ? Task.TaskType.REVIEW : Task.TaskType.LEARN,
-                        remainingNodeTime, node.getFinalPriority(), completedTime > 0, totalTime));
-
-                remainingTime -= remainingNodeTime;
-                markNodeCompleted(node, student);
-            } else if (node.isFragmentable() && !student.recentlyFragmented(node.getId(), 1)) {
-                double fragmentTime = Math.min(remainingNodeTime, remainingTime);
-
-                if (fragmentTime >= node.getMinFragmentSize()) {
-                    finalTasks.add(new Task(node.getId(), node.getTitle(),
-                            node.isReview() ? Task.TaskType.REVIEW : Task.TaskType.LEARN,
-                            fragmentTime, node.getFinalPriority(), true, totalTime));
-
-                    student.addPartialCompletion(node.getId(), fragmentTime);
+            // Handle fragmentation if node allows and time is insufficient
+            if (node.isFragmentable() && estimatedTimeExceedsRemaining(node, remainingTime, student)) {
+                if (!student.recentlyFragmented(node.getId(), fragmentationCooldownDays)) {
+                    List<Task> fragments = fragmentNode(node, remainingTime, student);
+                    finalTasks.addAll(fragments);
                     student.updateLastFragmentDate(node.getId());
-                    remainingTime -= fragmentTime;
-
-                    double totalCompleted = student.getPartialCompletion(node.getId());
-                    if (totalCompleted >= totalTime) {
-                        markNodeCompleted(node, student);
+                    remainingTime = 0;
+                    if (debug) {
+                        System.out.printf("DEBUG: Node %s fragmented into %d tasks\n", node.getId(), fragments.size());
+                    }
+                } else {
+                    // Cannot fragment due to cooldown, skip node or schedule whole task if fits
+                    if (node.getEstimatedTime() <= remainingTime) {
+                        finalTasks.add(createTaskFromNode(node, false));
+                        remainingTime -= node.getEstimatedTime();
                     }
                 }
+            } else {
+                if (node.getEstimatedTime() <= remainingTime) {
+                    finalTasks.add(createTaskFromNode(node, false));
+                    remainingTime -= node.getEstimatedTime();
+                }
             }
+        }
+
+        if (debug) {
+            System.out.printf("DEBUG: Scheduled %d tasks, total time used %.1f / %.1f\n",
+                    finalTasks.size(), student.getDailyAvailableTime() - remainingTime, student.getDailyAvailableTime());
         }
 
         return finalTasks;
     }
 
     private boolean isReviewDue(Node node) {
-        long days = node.daysSinceLastReview();
-        return reviewDays.stream().anyMatch(d -> days >= d);
+        long daysSinceReview = node.daysSinceLastReview();
+        return reviewScheduleWeights.containsKey((int) daysSinceReview);
+    }
+
+    private boolean estimatedTimeExceedsRemaining(Node node, double remainingTime, Student student) {
+        return node.getEstimatedTime() > remainingTime && node.getEstimatedTime() > student.getDailyAvailableTime() * 0.5;
+    }
+
+    private List<Task> fragmentNode(Node node, double remainingTime, Student student) {
+        List<Task> fragments = new ArrayList<>();
+        double minFragmentSize = node.getMinFragmentSize();
+        double estimatedTime = node.getEstimatedTime();
+
+        // Ensure we don't fragment below min size
+        double fragmentTime = Math.max(minFragmentSize, remainingTime);
+        if (fragmentTime >= estimatedTime) {
+            // No need to fragment, just one full task
+            fragments.add(createTaskFromNode(node, false));
+            return fragments;
+        }
+
+        // Create a fragment task
+        Task fragment = new Task(
+                node.getId(),
+                node.getTitle() + " (Fragment)",
+                node.isReview() ? Task.TaskType.REVIEW : Task.TaskType.LEARN,
+                fragmentTime,
+                node.getFinalPriority(),
+                true,
+                estimatedTime
+        );
+
+        fragments.add(fragment);
+        student.addPartialCompletion(node.getId(), fragmentTime);
+
+        return fragments;
+    }
+
+    private Task createTaskFromNode(Node node, boolean isFragment) {
+        return new Task(
+                node.getId(),
+                node.getTitle(),
+                node.isReview() ? Task.TaskType.REVIEW : Task.TaskType.LEARN,
+                node.getEstimatedTime(),
+                node.getFinalPriority(),
+                isFragment,
+                node.getEstimatedTime()
+        );
     }
 }
 
-// === Main Application ===
-public class AdaptiveAcademicPlanScheduler {
+// === Usage Example ===
+public class AdaptiveScheduler {
     public static void main(String[] args) {
-        Node n1 = new Node("N1", "Introduction to Algebra", 10, Collections.emptyList(), false, 3);
-        n1.setEstimatedTime(30);
-        Node n2 = new Node("N2", "Linear Equations", 8, List.of("N1"), true, 5);
-        n2.setEstimatedTime(40);
-        Node n3 = new Node("N3", "Quadratic Equations", 7, List.of("N2"), false, 7);
-        n3.setEstimatedTime(45);
-        n3.setFragmentable(true);
-        n3.setMinFragmentSize(15);
-        Node n4 = new Node("N4", "Algebra Review", 5, List.of("N1", "N2", "N3"), false, 4);
-        n4.setEstimatedTime(20);
-        n4.setFragmentable(true);
-        n4.setMinFragmentSize(10);
+        // Sample review schedule weights (days since last review -> weight)
+        Map<Integer, Double> reviewScheduleWeights = new HashMap<>();
+        reviewScheduleWeights.put(1, 1.5);
+        reviewScheduleWeights.put(3, 1.2);
+        reviewScheduleWeights.put(7, 1.0);
+        reviewScheduleWeights.put(14, 0.8);
 
-        Student student = new Student("S1", 0.9, 50); // Daily time
+        boolean debug = true;
+        SchedulerEngine scheduler = new SchedulerEngine(reviewScheduleWeights, debug);
 
-        SchedulerEngine scheduler = new SchedulerEngine(Set.of(2, 5, 14), true);
-        scheduler.markNodeCompleted(n1, student);
-        scheduler.markNodeCompleted(n2, student);
+        Student student = new Student("student1", 1.0, 90.0);
 
-        student.incrementFailAttempts("N3");
-        student.updateAvgTimeSpent("N3", 50);
+        List<Node> nodes = new ArrayList<>();
+        Node node1 = new Node("N1", "Intro to Algebra", 5.0, List.of(), true, 3);
+        node1.setEstimatedTime(45);
+        node1.setLastCompletedDate(LocalDate.now().minusDays(8));
+        node1.setFragmentable(true);
 
-        Map<String, Integer> testSchedule = new HashMap<>();
-        testSchedule.put("N3", 2);
+        Node node2 = new Node("N2", "Linear Equations", 6.0, List.of("N1"), false, 4);
+        node2.setEstimatedTime(60);
 
-        List<Node> allNodes = List.of(n1, n2, n3, n4);
+        Node node3 = new Node("N3", "Review Algebra", 4.0, List.of("N1", "N2"), false, 2);
+        node3.setLastCompletedDate(LocalDate.now().minusDays(3));
+        node3.setReview(true);
+        node3.setEstimatedTime(30);
 
-        List<Task> tasks = scheduler.generateTasks(allNodes, student, testSchedule);
+        // Set test dates
+        node2.setTestDate(LocalDate.now().plusDays(5));
 
-        System.out.println("\n=== Today's Learning Tasks ===");
-        for (Task t : tasks) {
-            System.out.println(t);
-        }
+        nodes.add(node1);
+        nodes.add(node2);
+        nodes.add(node3);
+
+        // Example failed attempts and time spent updates
+        student.incrementFailAttempts("N1");
+        student.updateAvgTimeSpent("N1", 50);
+        student.updateAvgTimeSpent("N2", 55);
+
+        List<Task> tasks = scheduler.generateTasks(nodes, student, new HashMap<>());
+
+        System.out.println("\nScheduled tasks:");
+        tasks.forEach(System.out::println);
     }
 }
