@@ -314,110 +314,150 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script>
-    // Circular Progress Bar
-    const circle = document.querySelector('.progress-ring__circle');
-    const radius = circle.r.baseVal.value;
-    const circumference = 2 * Math.PI * radius;
-    const progressText = document.querySelector('.progress-text');
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  // ======== Circular Progress Bar Setup ========
+  const circle = document.querySelector('.progress-ring__circle');
+  const radius = circle.r.baseVal.value;
+  const circumference = 2 * Math.PI * radius;
+  const progressText = document.querySelector('.progress-text');
 
-    circle.style.strokeDasharray = circumference;
-    circle.style.strokeDashoffset = circumference;
+  circle.style.strokeDasharray = circumference;
+  circle.style.strokeDashoffset = circumference;
 
-    function setProgress(progress) {
-      const offset = circumference - (progress / 100) * circumference;
-      circle.style.strokeDashoffset = offset;
-      progressText.textContent = `${progress}%`;
+  function setProgress(progress) {
+    const offset = circumference - (progress / 100) * circumference;
+    circle.style.strokeDashoffset = offset;
+    progressText.textContent = `${progress}%`;
+  }
+
+  // ======== Update Progress Bar Based on Completed Tasks ========
+  function updateProgressBar() {
+    const tasks = todoList.querySelectorAll('li');
+    const completedTasks = todoList.querySelectorAll('li.completed');
+    const progress = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
+    setProgress(progress);
+  }
+
+  // ======== To-Do List Functionality ========
+  const todoList = document.getElementById('todoList');
+  const addTaskBtn = document.getElementById('addTaskBtn');
+  const newTaskInput = document.getElementById('newTask');
+
+  function saveTasks() {
+    const tasks = Array.from(todoList.children).map(li => ({
+      text: li.textContent.replace("✓", "").trim(),
+      completed: li.classList.contains('completed')
+    }));
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+  }
+
+  function addTask(taskText, completed = false) {
+    const li = document.createElement('li');
+    li.textContent = taskText;
+    if (completed) li.classList.add('completed');
+    
+    li.addEventListener('click', () => {
+      li.classList.toggle('completed');
+      updateProgressBar();
+      saveTasks();
+    });
+
+    // Animate fade-in
+    li.style.opacity = '0';
+    li.style.transform = 'translateX(-15px)';
+    todoList.appendChild(li);
+    requestAnimationFrame(() => {
+      li.style.opacity = '1';
+      li.style.transform = 'translateX(0)';
+    });
+
+    updateProgressBar();
+    saveTasks();
+  }
+
+  function loadTasks() {
+    const saved = JSON.parse(localStorage.getItem('tasks') || '[]');
+    saved.forEach(task => addTask(task.text, task.completed));
+  }
+
+  // Add Task Button
+  addTaskBtn.addEventListener('click', () => {
+    const taskText = newTaskInput.value.trim();
+    if (taskText) {
+      addTask(taskText);
+      newTaskInput.value = '';
     }
+  });
 
-    // Generate random progress value
-    const randomProgress = Math.floor(Math.random() * 101);
-    setProgress(randomProgress);
-
-    // Daily Activity Graph
-    const ctx = document.getElementById('activityChart').getContext('2d');
-
-    function generateRandomData() {
-      return Array.from({ length: 7 }, () => Math.floor(Math.random() * 101));
+  // Enter Key to Add
+  newTaskInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addTaskBtn.click();
     }
+  });
 
-    const activityChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-        datasets: [{
-          label: 'Activity Level',
-          data: generateRandomData(),
-          borderColor: 'rgba(74, 144, 226, 1)',
-          backgroundColor: 'rgba(74, 144, 226, 0.2)',
-          fill: true,
-          tension: 0.4,
-          pointRadius: 4,
-          pointHoverRadius: 6,
-          borderWidth: 3,
-        }]
-      },
-      options: {
-        responsive: true,
-        scales: {
-          y: {
-            beginAtZero: true,
-            max: 110
+  // ======== Activity Chart (Randomized) ========
+  const ctx = document.getElementById('activityChart').getContext('2d');
+
+  function generateRandomData() {
+    return Array.from({ length: 7 }, () => Math.floor(Math.random() * 101));
+  }
+
+  const activityChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      datasets: [{
+        label: 'Activity Level',
+        data: generateRandomData(),
+        borderColor: 'rgba(59, 130, 246, 1)',
+        backgroundColor: 'rgba(59, 130, 246, 0.2)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        borderWidth: 3,
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 110,
+          grid: {
+            color: '#e0e7ff'
+          },
+          ticks: {
+            color: '#2563eb',
+            font: { weight: '600', size: 13 }
           }
         },
-        plugins: {
-          legend: {
-            labels: {
-              color: '#4a90e2',
-              font: { weight: 'bold', size: 14 }
-            }
+        x: {
+          grid: {
+            display: false
+          },
+          ticks: {
+            color: '#2563eb',
+            font: { weight: '600', size: 13 }
+          }
+        }
+      },
+      plugins: {
+        legend: {
+          labels: {
+            color: '#2563eb',
+            font: { weight: '700', size: 15 }
           }
         }
       }
-    });
-
-    // To-Do List functionality with micro-interactions
-    const todoList = document.getElementById('todoList');
-
-    function addTask(taskText) {
-      const li = document.createElement('li');
-      li.textContent = taskText;
-      li.style.opacity = '0';
-      li.style.transform = 'translateX(-15px)';
-      // Add click listener to toggle completed state
-      li.addEventListener('click', () => {
-        li.classList.toggle('completed');
-      });
-      todoList.appendChild(li);
-      // Trigger fade-in animation
-      requestAnimationFrame(() => {
-        li.style.opacity = '1';
-        li.style.transform = 'translateX(0)';
-      });
     }
+  });
 
-    function loadTodoList() {
-      const addTaskBtn = document.getElementById('addTaskBtn');
-      const newTaskInput = document.getElementById('newTask');
-
-      addTaskBtn.addEventListener('click', () => {
-        const taskText = newTaskInput.value.trim();
-        if (taskText) {
-          addTask(taskText);
-          newTaskInput.value = ''; // Clear the input field
-        }
-      });
-
-      // Support adding tasks by pressing Enter key
-      newTaskInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          addTaskBtn.click();
-        }
-      });
-    }
-
-    loadTodoList();
-  </script>
+  // ======== Load Initial Tasks and Progress ========
+  loadTasks();
+</script>
 </body>
 </html>
