@@ -204,17 +204,23 @@ public class AdaptiveScheduler {
             this.topic = topic;
         }
 
-        public boolean arePrerequisitesMet(Student student) {
-            // This is a simplified check — you may want to replace with your actual logic
-            for (String prereq : prerequisites) {
-                if (!student.hasPartialFragment(prereq) && student.getFailedAttempts(prereq) == 0) {
-                    // For demo, assume prerequisite incomplete if no partial fragment and no fails (customize)
-                    return false;
-                }
+        public boolean arePrerequisitesMet(Student student, List<Node> allNodes) {
+    for (String prereqId : prerequisites) {
+        Node prereqNode = null;
+        for (Node n : allNodes) {
+            if (n.getId().equals(prereqId)) {
+                prereqNode = n;
+                break;
             }
-            return true;
         }
-
+        if (prereqNode != null && !prereqNode.isCompleted()) {
+            if (!student.hasPartialFragment(prereqId) && student.getFailedAttempts(prereqId) == 0) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
         public long daysSinceLastReview() {
             return ChronoUnit.DAYS.between(lastReviewDate, LocalDate.now());
         }
