@@ -364,7 +364,7 @@
         li.style.transform = 'translateX(0)';
       });
 
-      updateProgressBar();
+      //updateProgressBar();
       saveTasks();
     }
 
@@ -472,7 +472,7 @@ function loadTasks() {
   } else {
     const generated = generateRandomCSTasks();
 
-    // Randomly complete some tasks (e.g., 3 out of 8)
+    // Randomly complete some tasks
     const completedIndices = new Set();
     while (completedIndices.size < 3) {
       completedIndices.add(Math.floor(Math.random() * generated.length));
@@ -484,7 +484,7 @@ function loadTasks() {
     });
   }
 
-  // ✅ Ensure progress bar updates after all tasks are added
+  // ✅ Defer updateProgressBar until DOM updates
   setTimeout(updateProgressBar, 0);
 }
 
