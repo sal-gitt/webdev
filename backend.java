@@ -1,4 +1,5 @@
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -9,6 +10,8 @@ class Student {
     private Map<String, Integer> failedAttempts;
     private Map<String, Double> avgTimeSpent;
     private Map<String, Integer> timeEntryCounts;
+    private Map<String, Double> partialCompletion;
+    private Map<String, LocalDate> lastFragmentDate;
     private double learningSpeedFactor;
     private double dailyAvailableTime;
 
@@ -20,6 +23,8 @@ class Student {
         this.failedAttempts = new HashMap<>();
         this.avgTimeSpent = new HashMap<>();
         this.timeEntryCounts = new HashMap<>();
+        this.partialCompletion = new HashMap<>();
+        this.lastFragmentDate = new HashMap<>();
     }
 
     public List<String> getCompletedNodeIds() {
@@ -28,6 +33,7 @@ class Student {
 
     public void markNodeCompleted(String nodeId) {
         completedNodeIds.add(nodeId);
+        resetPartialCompletion(nodeId);
     }
 
     public int getFailedAttempts(String nodeId) {
@@ -48,6 +54,29 @@ class Student {
         double newAvg = (total + newTime) / (count + 1);
         avgTimeSpent.put(nodeId, newAvg);
         timeEntryCounts.put(nodeId, count + 1);
+    }
+
+    public void addPartialCompletion(String nodeId, double completedTime) {
+        partialCompletion.put(nodeId,
+                completedTime + partialCompletion.getOrDefault(nodeId, 0.0));
+    }
+
+    public double getPartialCompletion(String nodeId) {
+        return partialCompletion.getOrDefault(nodeId, 0.0);
+    }
+
+    public void resetPartialCompletion(String nodeId) {
+        partialCompletion.remove(nodeId);
+        lastFragmentDate.remove(nodeId);
+    }
+
+    public void updateLastFragmentDate(String nodeId) {
+        lastFragmentDate.put(nodeId, LocalDate.now());
+    }
+
+    public boolean recentlyFragmented(String nodeId, int cooldownDays) {
+        LocalDate lastDate = lastFragmentDate.get(nodeId);
+        return lastDate != null && ChronoUnit.DAYS.between(lastDate, LocalDate.now()) < cooldownDays;
     }
 
     public double getLearningSpeedFactor() {
@@ -161,7 +190,7 @@ class Node {
 
     public long daysSinceLastReview() {
         if (lastCompletedDate == null) return Integer.MAX_VALUE;
-        return java.time.temporal.ChronoUnit.DAYS.between(lastCompletedDate, LocalDate.now());
+        return ChronoUnit.DAYS.between(lastCompletedDate, LocalDate.now());
     }
 
     public boolean isFragmentable() { return isFragmentable; }
@@ -314,24 +343,39 @@ class SchedulerEngine {
         eligibleNodes.sort(Comparator.comparingDouble(Node::getFinalPriority).reversed());
 
         for (Node node : eligibleNodes) {
-            double estTime = node.getEstimatedTime();
+            double totalTime = node.getEstimatedTime();
+            double completedTime = student.getPartialCompletion(node.getId());
+            double remainingNodeTime = totalTime - completedTime;
 
-            if (estTime <= remainingTime) {
+            if (remainingNodeTime <= 0) {
+                markNodeCompleted(node, student);
+                continue;
+            }
+
+            if (remainingNodeTime <= remainingTime) {
                 finalTasks.add(new Task(node.getId(), node.getTitle(),
                         node.isReview() ? Task.TaskType.REVIEW : Task.TaskType.LEARN,
-                        estTime, node.getFinalPriority(), false, estTime));
-                remainingTime -= estTime;
-            } else if (node.isFragmentable()) {
-                double fragmentTime = Math.min(estTime, remainingTime);
+                        remainingNodeTime, node.getFinalPriority(), completedTime > 0, totalTime));
+
+                remainingTime -= remainingNodeTime;
+                markNodeCompleted(node, student);
+            } else if (node.isFragmentable() && !student.recentlyFragmented(node.getId(), 1)) {
+                double fragmentTime = Math.min(remainingNodeTime, remainingTime);
 
                 if (fragmentTime >= node.getMinFragmentSize()) {
                     finalTasks.add(new Task(node.getId(), node.getTitle(),
                             node.isReview() ? Task.TaskType.REVIEW : Task.TaskType.LEARN,
-                            fragmentTime, node.getFinalPriority(), true, estTime));
-                    remainingTime -= fragmentTime;
-                }
+                            fragmentTime, node.getFinalPriority(), true, totalTime));
 
-                break; // No more time left after fragmenting a task
+                    student.addPartialCompletion(node.getId(), fragmentTime);
+                    student.updateLastFragmentDate(node.getId());
+                    remainingTime -= fragmentTime;
+
+                    double totalCompleted = student.getPartialCompletion(node.getId());
+                    if (totalCompleted >= totalTime) {
+                        markNodeCompleted(node, student);
+                    }
+                }
             }
         }
 
@@ -354,10 +398,13 @@ public class AdaptiveAcademicPlanScheduler {
         Node n3 = new Node("N3", "Quadratic Equations", 7, List.of("N2"), false, 7);
         n3.setEstimatedTime(45);
         n3.setFragmentable(true);
-        n3.setMinFragmentSize(20);
+        n3.setMinFragmentSize(15);
         Node n4 = new Node("N4", "Algebra Review", 5, List.of("N1", "N2", "N3"), false, 4);
+        n4.setEstimatedTime(20);
+        n4.setFragmentable(true);
+        n4.setMinFragmentSize(10);
 
-        Student student = new Student("S1", 0.9, 50); // Limited time today
+        Student student = new Student("S1", 0.9, 50); // Daily time
 
         SchedulerEngine scheduler = new SchedulerEngine(Set.of(2, 5, 14), true);
         scheduler.markNodeCompleted(n1, student);
