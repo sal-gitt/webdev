@@ -321,12 +321,17 @@ class SchedulerEngine {
                         node.isReview() ? Task.TaskType.REVIEW : Task.TaskType.LEARN,
                         estTime, node.getFinalPriority(), false, estTime));
                 remainingTime -= estTime;
-            } else if (node.isFragmentable() && node.getMinFragmentSize() <= remainingTime) {
-                double fragmentTime = Math.max(node.getMinFragmentSize(), remainingTime);
-                finalTasks.add(new Task(node.getId(), node.getTitle(),
-                        node.isReview() ? Task.TaskType.REVIEW : Task.TaskType.LEARN,
-                        fragmentTime, node.getFinalPriority(), true, estTime));
-                break;
+            } else if (node.isFragmentable()) {
+                double fragmentTime = Math.min(estTime, remainingTime);
+
+                if (fragmentTime >= node.getMinFragmentSize()) {
+                    finalTasks.add(new Task(node.getId(), node.getTitle(),
+                            node.isReview() ? Task.TaskType.REVIEW : Task.TaskType.LEARN,
+                            fragmentTime, node.getFinalPriority(), true, estTime));
+                    remainingTime -= fragmentTime;
+                }
+
+                break; // No more time left after fragmenting a task
             }
         }
 
@@ -335,7 +340,7 @@ class SchedulerEngine {
 
     private boolean isReviewDue(Node node) {
         long days = node.daysSinceLastReview();
-        return days >= Collections.min(reviewDays) && reviewDays.contains((int) days);
+        return reviewDays.stream().anyMatch(d -> days >= d);
     }
 }
 
