@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Dashboard</title>
+  <title>Dashboard — CS Tasks</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet" />
   <style>
@@ -51,7 +51,7 @@
       justify-content: center;
     }
 
-    /* Glass card style for neon theme */
+    /* Glass card style (neon theme) */
     .glass-card {
       position: relative;
       background: rgba(0, 255, 180, 0.15);
@@ -148,95 +148,39 @@
       border: 1px solid rgba(0, 255, 180, 0.4);
     }
 
-    /* To‑Do List Card */
-    .todo-card {
+    /* To‑Do List as grid / dynamic arrangement */
+    .todo-grid {
       width: 100%;
       max-width: 360px;
-      background: rgba(0, 255, 180, 0.15);
-      border-radius: 16px;
-      padding: 1.8rem;
-      box-shadow: 0 0 30px rgba(0, 255, 180, 0.7);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(0, 255, 180, 0.5);
-      color: #00ffb4;
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       gap: 1rem;
-    }
-    .todo-card h3 {
-      font-size: 1.6rem;
-      font-weight: 700;
-      color: #00ffb4;
-      font-family: 'Inter', sans-serif;
-    }
-    #todoList {
       list-style: none;
-      flex-grow: 1;
-      overflow-y: auto;
+      padding: 0;
+      margin: 0;
     }
-    #todoList li {
-      opacity: 0;
-      transform: translateX(-15px);
-      animation: fadeInSlide 0.5s forwards;
-      position: relative;
-      cursor: pointer;
+    .todo-item {
+      background: rgba(0, 255, 180, 0.15);
+      border: 1px solid rgba(0, 255, 180, 0.5);
+      border-radius: 12px;
+      padding: 1rem;
+      font-weight: 600;
+      color: #00ffb4;
+      cursor: default;
+      transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease;
       user-select: none;
-      padding: 0.5rem;
-      border-bottom: 1px solid rgba(0,255,180,0.3);
-      transition: background-color 0.3s ease, color 0.3s ease;
+      box-shadow: 0 0 15px rgba(0, 255, 180, 0.4);
+      text-align: center;
     }
-    @keyframes fadeInSlide {
-      to {
-        opacity: 1;
-        transform: translateX(0);
-      }
+    .todo-item:hover {
+      background: rgba(0, 255, 180, 0.3);
+      box-shadow: 0 0 30px #00ffb4;
+      transform: translateY(-3px);
     }
-    #todoList li.completed {
-      text-decoration: line-through;
+    .todo-item.completed {
+      background: rgba(0, 255, 180, 0.05);
       color: #88ffcc;
-      background: rgba(0, 255, 180, 0.1);
-    }
-    #todoList li.completed::after {
-      content: "✓";
-      position: absolute;
-      right: 15px;
-      top: 50%;
-      transform: translateY(-50%) scale(0);
-      color: #00ffb4;
-      font-weight: 700;
-      animation: checkmarkPop 0.3s forwards;
-    }
-    @keyframes checkmarkPop {
-      to {
-        transform: translateY(-50%) scale(1);
-      }
-    }
-    #newTask {
-      width: 100%;
-      padding: 0.5rem;
-      border: 1px solid rgba(0,255,180,0.5);
-      border-radius: 4px;
-      background: rgba(0, 255, 180, 0.02);
-      color: #00ffb4;
-      transition: box-shadow 0.3s ease;
-    }
-    #newTask:focus {
-      box-shadow: 0 0 10px 2px #00ffb4;
-      outline: none;
-    }
-    #addTaskBtn {
-      padding: 0.5rem 1rem;
-      background-color: #00ffb4;
-      color: #000;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: transform 0.1s ease, box-shadow 0.3s ease;
-    }
-    #addTaskBtn:active {
-      transform: scale(0.95);
-      box-shadow: 0 4px 10px rgba(0,255,180,0.6);
+      text-decoration: line-through;
     }
 
     @media (max-width: 640px) {
@@ -244,9 +188,12 @@
         flex-direction: column;
         align-items: center;
       }
-      .progress-card, .activity-card, .todo-card {
+      .progress-card, .activity-card {
         width: 100%;
         max-width: none;
+      }
+      .todo-grid {
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
       }
     }
   </style>
@@ -276,113 +223,37 @@
     </div>
 
     <div class="bottom-section">
-      <section class="todo-card glass-card" aria-label="TODAY'S TASKS">
-        <h3>Today's Tasks</h3>
-        <ul id="todoList" aria-live="polite" aria-atomic="true"></ul>
-        <input
-          type="text"
-          id="newTask"
-          placeholder="Add a new task..."
-          aria-label="Add a new task"
-          autocomplete="off"
-        />
-        <button id="addTaskBtn" aria-label="Add task button">Add Task</button>
-      </section>
+      <ul class="todo-grid" id="todoGrid" aria-label="Today’s Tasks">
+        <!-- JS will inject tasks here -->
+      </ul>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
-    // ======== Circular Progress Bar Setup ========
+    // ======== Progress ring logic ========
     const circle = document.querySelector('.progress-ring__circle');
     const radius = circle.r.baseVal.value;
     const circumference = 2 * Math.PI * radius;
-
     circle.style.strokeDasharray = circumference;
     circle.style.strokeDashoffset = circumference;
 
     const progressText = document.querySelector('.progress-text');
-
-    function setProgress(progress) {
-      const offset = circumference - (progress / 100) * circumference;
+    function setProgress(percent) {
+      const offset = circumference - (percent / 100) * circumference;
       circle.style.strokeDashoffset = offset;
-      progressText.textContent = `${progress}%`;
+      progressText.textContent = percent + '%';
     }
 
-    // ======== To-Do List Functionality ========
-    const todoList = document.getElementById('todoList');
-    const addTaskBtn = document.getElementById('addTaskBtn');
-    const newTaskInput = document.getElementById('newTask');
-
-    function saveTasks() {
-      const tasks = Array.from(todoList.children).map(li => ({
-        text: li.textContent.replace("✓", "").trim(),
-        completed: li.classList.contains('completed')
-      }));
-      localStorage.setItem('tasks', JSON.stringify(tasks));
-    }
-
-    function addTask(taskText, completed = false) {
-      const li = document.createElement('li');
-      li.textContent = taskText;
-      if (completed) li.classList.add('completed');
-
-      li.addEventListener('click', () => {
-        li.classList.toggle('completed');
-        updateProgressBar();
-        saveTasks();
-      });
-
-      li.style.opacity = '0';
-      li.style.transform = 'translateX(-15px)';
-      todoList.appendChild(li);
-      requestAnimationFrame(() => {
-        li.style.opacity = '1';
-        li.style.transform = 'translateX(0)';
-      });
-
-      updateProgressBar();
-      saveTasks();
-    }
-
-    function loadTasks() {
-      const saved = JSON.parse(localStorage.getItem('tasks') || '[]');
-      saved.forEach(task => addTask(task.text, task.completed));
-    }
-
-    addTaskBtn.addEventListener('click', () => {
-      const taskText = newTaskInput.value.trim();
-      if (taskText) {
-        addTask(taskText);
-        newTaskInput.value = '';
-      }
-    });
-    newTaskInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addTaskBtn.click();
-      }
-    });
-
-    function updateProgressBar() {
-      const tasks = todoList.querySelectorAll('li');
-      const completedTasks = todoList.querySelectorAll('li.completed');
-      const progress = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
-      setProgress(progress);
-    }
-
-    // ======== Activity Chart ========
+    // ======== Activity Chart configuration, same style as course selection page ========
     const ctx = document.getElementById('activityChart').getContext('2d');
-    function generateRandomData() {
-      return Array.from({ length: 7 }, () => Math.floor(Math.random() * 101));
-    }
     const activityChart = new Chart(ctx, {
       type: 'line',
       data: {
         labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
         datasets: [{
-          label: 'Activity Level',
-          data: generateRandomData(),
+          label: 'Activity',
+          data: [12, 19, 15, 22, 30, 25, 28],  // fixed sample data (or you can randomize)
           fill: false,
           borderColor: 'rgba(0, 255, 180, 1)',
           borderWidth: 2,
@@ -411,19 +282,65 @@
         scales: {
           y: {
             beginAtZero: true,
-            grid: { color: 'rgba(0,255,180,0.1)' },
-            ticks: { color: '#00ffb4', stepSize: 10, maxTicksLimit: 6 }
+            grid: {
+              color: 'rgba(0,255,180,0.1)'
+            },
+            ticks: {
+              color: '#00ffb4',
+              stepSize: 5,
+              maxTicksLimit: 6,
+            }
           },
           x: {
-            grid: { display: false },
-            ticks: { color: '#00ffb4' }
+            grid: {
+              display: false
+            },
+            ticks: {
+              color: '#00ffb4',
+            }
           }
         }
       }
     });
 
-    // ======== Load initial tasks & progress ========
-    loadTasks();
+    // ======== To-Do Tasks (random / sample) ========
+    const tasks = [
+      "CS101: Read Lecture Notes",
+      "CS102: Write Assignment 2",
+      "CS103: Lab Report",
+      "CS104: Review Pseudocode",
+      "CS105: Practice Algorithms",
+      "CS106: Prepare Quiz",
+      "CS107: Debug Code",
+      "CS108: Project Planning"
+    ];
+
+    const todoGrid = document.getElementById('todoGrid');
+
+    function renderTasks() {
+      todoGrid.innerHTML = '';
+      tasks.forEach((task, idx) => {
+        const li = document.createElement('li');
+        li.className = 'todo-item';
+        li.textContent = task;
+        li.addEventListener('click', () => {
+          li.classList.toggle('completed');
+          updateProgress();
+        });
+        todoGrid.appendChild(li);
+      });
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const items = todoGrid.querySelectorAll('.todo-item');
+      const completed = todoGrid.querySelectorAll('.todo-item.completed');
+      const pct = items.length ? Math.round((completed.length / items.length) * 100) : 0;
+      setProgress(pct);
+    }
+
+    // Initial rendering
+    renderTasks();
   </script>
 </body>
 </html>
