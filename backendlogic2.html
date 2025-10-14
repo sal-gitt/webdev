@@ -5,341 +5,660 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>AdaptiveScheduler Algorithm Presentation</title>
   <style>
+    /* Basic layout for sidebar and scroll container */
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
 
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  height: 100vh;
+  display: flex;
+  background: radial-gradient(circle at top left, #0a0a0a, #141414, #000);
+  font-family: 'Inter', sans-serif;
+  color: #e0f7f1;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Normal casing for readability */
+  text-transform: none;
+}
+
+.sidebar {
+  width: 320px;
+  background: linear-gradient(180deg, #111 0%, #222 100%);
+  border-right: 1px solid rgba(0, 255, 180, 0.15);
+  padding: 30px 25px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  box-shadow: inset -3px 0 10px rgba(0, 255, 180, 0.1);
+}
+
+.sidebar h3 {
+  color: #00ffb4;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  margin-bottom: 20px;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.sidebar label {
+  display: block;
+  margin: 14px 0 6px;
+  font-weight: 500;
+  color: #70f8d9;
+  font-size: 0.9rem;
+  letter-spacing: 0.5px;
+}
+
+.sidebar input[type=number] {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 255, 180, 0.5);
+  background: rgba(0, 255, 180, 0.07);
+  color: #ccfff6;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+  outline: none;
+  font-weight: 500;
+  font-family: 'Inter', sans-serif;
+}
+
+.sidebar input[type=number]:focus {
+  background: rgba(0, 255, 180, 0.15);
+  box-shadow: 0 0 8px rgba(0, 255, 180, 0.5);
+  border-color: #00ffb4;
+  color: #e0fff8;
+}
+
+.sidebar strong {
+  display: block;
+  margin: 14px 0 6px;
+  color: #a0fff0;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.6px;
+}
+
+.sidebar span {
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: #ccfff6;
+  user-select: text;
+}
+
+#scrollContainer {
+  flex: 1;
+  overflow-y: scroll;
+  padding: 50px 60px 70px;
+  box-sizing: border-box;
+  background: #111;
+  scroll-behavior: smooth;
+  border-left: 1px solid rgba(0, 255, 180, 0.1);
+  color: #c7f7ef;
+}
+
+/* Scrollbar styling consistent with neon theme */
+#scrollContainer::-webkit-scrollbar {
+  width: 10px;
+}
+
+#scrollContainer::-webkit-scrollbar-track {
+  background: #111;
+}
+
+#scrollContainer::-webkit-scrollbar-thumb {
+  background: #00ffb4;
+  border-radius: 10px;
+  box-shadow: 0 0 6px #00ffb4;
+}
+
+.step {
+  max-width: 760px;
+  margin-bottom: 90px;
+  padding-bottom: 30px;
+  border-bottom: 2px solid rgba(0, 255, 180, 0.15);
+  transition: border-color 0.3s ease;
+}
+
+.step:focus-within, .step:hover {
+  border-color: #00ffb4;
+  box-shadow: 0 0 12px rgba(0, 255, 180, 0.25);
+  outline: none;
+  border-radius: 12px;
+  background: rgba(0, 255, 180, 0.05);
+}
+
+.step h2 {
+  color: #00ffb4;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  margin-bottom: 14px;
+  font-size: 1.8rem;
+  user-select: none;
+}
+
+.step p,
+.step ul {
+  line-height: 1.6;
+  color: #a6f0e7;
+  font-size: 1rem;
+  margin-top: 6px;
+  user-select: text;
+}
+
+.step ul {
+  padding-left: 24px;
+}
+
+.step ul li {
+  margin-bottom: 8px;
+  color: #a6f0e7;
+  font-weight: 500;
+}
+
+details {
+  margin-top: 14px;
+  font-size: 0.92rem;
+  color: #76ffe0;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.2s ease;
+}
+
+details[open] summary {
+  color: #00ffb4;
+  font-weight: 600;
+}
+
+details summary {
+  font-weight: 600;
+  outline: none;
+}
+
+details summary::-webkit-details-marker {
+  display: none;
+}
+
+details summary::before {
+  content: '▶';
+  display: inline-block;
+  margin-right: 8px;
+  transform-origin: center;
+  transition: transform 0.3s ease;
+  color: #00ffb4;
+}
+
+details[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.code-snippet {
+  background: #0d0f0a;
+  border: 1.8px solid rgba(0, 255, 180, 0.5);
+  border-radius: 10px;
+  padding: 20px 24px;
+  margin-top: 20px;
+  font-family: 'Source Code Pro', monospace, monospace;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #a4ffd9;
+  box-shadow: 0 0 14px rgba(0, 255, 180, 0.3);
+  max-height: 280px;
+  overflow-y: auto;
+  user-select: text;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+/* Scrollbar inside code snippets */
+.code-snippet::-webkit-scrollbar {
+  height: 8px;
+}
+
+.code-snippet::-webkit-scrollbar-thumb {
+  background: #00ffb4;
+  border-radius: 10px;
+  box-shadow: 0 0 6px #00ffb4;
+}
+
+/* Partial tasks list styling */
+#partialTasksList {
+  list-style-type: disc;
+  margin-left: 22px;
+  color: #7efcd1;
+  font-weight: 500;
+}
+
+/* Headings inside fragmentation info */
+#fragmentationInfo h3,
+#partialTasksContainer h4 {
+  color: #00ffb4;
+  font-weight: 600;
+  margin-bottom: 8px;
+  user-select: none;
+}
+
+/* Highlight on interactive input focus */
+input[type=number]:focus {
+  outline: none;
+  box-shadow: 0 0 12px #00ffb4;
+}
+
+/* Accessible focus for sections */
+.step:focus {
+  outline: 2px solid #00ffb4;
+  outline-offset: 4px;
+}
+
+/* Responsive tweaks */
+@media screen and (max-width: 900px) {
+  body {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+    height: 250px;
+    border-right: none;
+    border-bottom: 1px solid rgba(0, 255, 180, 0.15);
+    box-shadow: inset 0 -3px 10px rgba(0, 255, 180, 0.1);
+    padding: 20px 30px;
+    overflow-x: auto;
+  }
+  #scrollContainer {
+    padding: 20px 30px 40px;
+    height: calc(100vh - 250px);
+  }
+}
 
     body {
-      height: 100vh;
+      margin: 0;
       display: flex;
-      background: radial-gradient(circle at top left, #0a0a0a, #141414, #000);
-      font-family: 'Inter', sans-serif;
-      color: #e0f7f1;
-      overflow: hidden;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      text-transform: none;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+      background: #f9f9f9;
     }
-
     .sidebar {
-      width: 320px;
-      background: linear-gradient(180deg, #111 0%, #222 100%);
-      border-right: 1px solid rgba(0, 255, 180, 0.15);
-      padding: 30px 25px;
+      width: 280px;
+      background: #2c3e50;
+      color: white;
+      padding: 20px;
+      box-sizing: border-box;
       overflow-y: auto;
-      box-shadow: inset -3px 0 10px rgba(0, 255, 180, 0.1);
     }
-
     .sidebar h3 {
-      color: #00ffb4;
-      font-weight: 600;
-      letter-spacing: 1.2px;
-      margin-bottom: 20px;
-      text-transform: uppercase;
-      user-select: none;
+      margin-top: 0;
     }
-
     .sidebar label {
       display: block;
-      margin: 14px 0 6px;
-      font-weight: 500;
-      color: #70f8d9;
-      font-size: 0.9rem;
-      letter-spacing: 0.5px;
+      margin: 10px 0 4px;
+      font-weight: bold;
     }
-
     .sidebar input[type=number] {
       width: 100%;
-      padding: 10px 14px;
+      padding: 6px;
       font-size: 14px;
-      border-radius: 8px;
-      border: 1px solid rgba(0, 255, 180, 0.5);
-      background: rgba(0, 255, 180, 0.07);
-      color: #ccfff6;
-      transition: background 0.3s ease, box-shadow 0.3s ease;
-      outline: none;
-      font-weight: 500;
+      border-radius: 4px;
+      border: none;
     }
-
-    .sidebar input[type=number]:focus {
-      background: rgba(0, 255, 180, 0.15);
-      box-shadow: 0 0 8px rgba(0, 255, 180, 0.5);
-      border-color: #00ffb4;
-      color: #e0fff8;
-    }
-
-    .sidebar strong {
-      display: block;
-      margin: 14px 0 6px;
-      color: #a0fff0;
-      font-weight: 600;
-      font-size: 0.95rem;
-      letter-spacing: 0.6px;
-    }
-
-    .sidebar span {
-      font-weight: 400;
-      font-size: 0.9rem;
-      color: #ccfff6;
-      user-select: text;
-    }
-
     #scrollContainer {
       flex: 1;
       overflow-y: scroll;
-      padding: 50px 60px 70px;
-      background: #111;
+      padding: 40px 60px;
+      box-sizing: border-box;
       scroll-behavior: smooth;
-      border-left: 1px solid rgba(0, 255, 180, 0.1);
-      color: #c7f7ef;
+      background: white;
     }
-
-    #scrollContainer::-webkit-scrollbar {
-      width: 10px;
-    }
-
-    #scrollContainer::-webkit-scrollbar-track {
-      background: #111;
-    }
-
-    #scrollContainer::-webkit-scrollbar-thumb {
-      background: #00ffb4;
-      border-radius: 10px;
-      box-shadow: 0 0 6px #00ffb4;
-    }
-
     .step {
-      max-width: 760px;
-      margin-bottom: 90px;
-      padding-bottom: 30px;
-      border-bottom: 2px solid rgba(0, 255, 180, 0.15);
-      transition: border-color 0.3s ease;
+      max-width: 720px;
+      margin-bottom: 80px;
+      padding-bottom: 20px;
+      border-bottom: 2px solid #ddd;
     }
-
-    .step:focus-within, .step:hover {
-      border-color: #00ffb4;
-      box-shadow: 0 0 12px rgba(0, 255, 180, 0.25);
-      outline: none;
-      border-radius: 12px;
-      background: rgba(0, 255, 180, 0.05);
-    }
-
     .step h2 {
-      color: #00ffb4;
-      font-weight: 600;
-      letter-spacing: 1.2px;
-      margin-bottom: 14px;
-      font-size: 1.8rem;
-      user-select: none;
+      margin-top: 0;
+      color: #34495e;
     }
-
-    .step p,
+    .step p, .step ul {
+      line-height: 1.5;
+      color: #555;
+    }
     .step ul {
-      line-height: 1.6;
-      color: #a6f0e7;
-      font-size: 1rem;
-      margin-top: 6px;
-      user-select: text;
+      padding-left: 20px;
     }
-
-    .step ul {
-      padding-left: 24px;
-    }
-
-    .step ul li {
-      margin-bottom: 8px;
-      color: #a6f0e7;
-      font-weight: 500;
-    }
-
     details {
-      margin-top: 14px;
-      font-size: 0.92rem;
-      color: #76ffe0;
+      margin-top: 8px;
+      font-size: 0.9em;
+      color: #666;
       cursor: pointer;
-      user-select: none;
-      transition: color 0.2s ease;
     }
-
-    details[open] summary {
-      color: #00ffb4;
-      font-weight: 600;
-    }
-
     details summary {
-      font-weight: 600;
-      outline: none;
+      font-weight: bold;
+      cursor: pointer;
     }
-
-    details summary::-webkit-details-marker {
-      display: none;
-    }
-
-    details summary::before {
-      content: '▶';
-      display: inline-block;
-      margin-right: 8px;
-      transform-origin: center;
-      transition: transform 0.3s ease;
-      color: #00ffb4;
-    }
-
-    details[open] summary::before {
-      transform: rotate(90deg);
-    }
-
     .code-snippet {
-      background: #0d0f0a;
-      border: 1.8px solid rgba(0, 255, 180, 0.5);
-      border-radius: 10px;
-      padding: 20px 24px;
-      margin-top: 20px;
-      font-family: 'Source Code Pro', monospace, monospace;
-      font-size: 0.88rem;
-      line-height: 1.45;
-      color: #a4ffd9;
-      box-shadow: 0 0 14px rgba(0, 255, 180, 0.3);
-      max-height: 280px;
-      overflow-y: auto;
-      user-select: text;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-    }
-
-    .code-snippet::-webkit-scrollbar {
-      height: 8px;
-    }
-
-    .code-snippet::-webkit-scrollbar-thumb {
-      background: #00ffb4;
-      border-radius: 10px;
-      box-shadow: 0 0 6px #00ffb4;
-    }
-
-    #partialTasksList {
-      list-style-type: disc;
-      margin-left: 22px;
-      color: #7efcd1;
-      font-weight: 500;
-    }
-
-    #fragmentationInfo h3,
-    #partialTasksContainer h4 {
-      color: #00ffb4;
-      font-weight: 600;
-      margin-bottom: 8px;
-      user-select: none;
-    }
-
-    input[type=number]:focus {
-      outline: none;
-      box-shadow: 0 0 12px #00ffb4;
-    }
-
-    .step:focus {
-      outline: 2px solid #00ffb4;
-      outline-offset: 4px;
-    }
-
-    @media screen and (max-width: 900px) {
-      body {
-        flex-direction: column;
-      }
-      .sidebar {
-        width: 100%;
-        height: 250px;
-        border-right: none;
-        border-bottom: 1px solid rgba(0, 255, 180, 0.15);
-        box-shadow: inset 0 -3px 10px rgba(0, 255, 180, 0.1);
-        padding: 20px 30px;
-        overflow-x: auto;
-      }
-      #scrollContainer {
-        padding: 20px 30px 40px;
-        height: calc(100vh - 250px);
-      }
-    }
+      background: #272822;
+      color: #f8f8f2;
+      font-family: monospace;
   </style>
 </head>
-
 <body>
-  <!-- ... your body content remains unchanged ... -->
+  
+  <!-- Student Profile Sidebar -->
+  <aside id="studentProfile" class="sidebar" aria-label="Student Profile">
+    <h3>Student Profile</h3>
+    <div>
+      <label for="dailyTimeInput">Daily Available Study Time (min):</label>
+      <input type="number" id="dailyTimeInput" value="90" min="10" max="480" />
+    </div>
+    <div>
+      <strong>Learning Speed Factor:</strong>
+      <span id="learningSpeedFactor">1.0</span>
+    </div>
+    <div>
+      <strong>Average Time per Node:</strong>
+      <span id="avgTimePerNode">-</span>
+    </div>
+    <div>
+      <strong>Failed Attempts:</strong>
+      <span id="failedAttempts">-</span>
+    </div>
+    <div>
+      <strong>Partial Completions:</strong>
+      <span id="partialCompletions">-</span>
+    </div>
+    <div>
+      <strong>Fragmentation Cooldown Active:</strong>
+      <span id="fragmentCooldown">No</span>
+    </div>
+  </aside>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const steps = Array.from(document.querySelectorAll('.step'));
-      const codeSnippet = document.getElementById('codeSnippet');
-      const scrollContainer = document.getElementById('scrollContainer');
+  <!-- Main scroll container -->
+  <main id="scrollContainer" tabindex="0">
+    
+    <!-- Step 0: Overview -->
+    <section id="step0" class="step" tabindex="0" aria-labelledby="step0Title">
+      <h2 id="step0Title">Step 0: Overview of AdaptiveScheduler Algorithm</h2>
+      <p>
+        This Java algorithm adaptively schedules study tasks for a student based on their learning history, task priorities, and available daily study time.
+        It breaks down learning content ("nodes") into tasks or fragments and dynamically prioritizes what to study next.
+      </p>
+      <p>Main components include Student profile, Nodes (topics), Tasks, PriorityCalculator, and the SchedulerEngine.</p>
+      <div class="code-snippet" aria-label="Overview code snippet">
+<pre>// AdaptiveScheduler.java
+// High-level architecture and classes overview
+class AdaptiveScheduler {
+  // ...
+}</pre>
+      </div>
+    </section>
 
-      function throttle(fn, wait) {
-        let time = Date.now();
-        return function () {
-          if ((time + wait - Date.now()) < 0) {
-            fn();
-            time = Date.now();
-          }
-        };
+    <!-- Step 1: Student Component -->
+    <section id="step1" class="step" tabindex="0" aria-labelledby="step1Title">
+      <h2 id="step1Title">Step 1: Student Component</h2>
+      <p>
+        Tracks individual learner data:
+      </p>
+      <ul>
+        <li>Average time spent on each node (topic)</li>
+        <li>Failed attempts per node</li>
+        <li>Partial completions (fragmented study progress)</li>
+        <li>Last fragmentation date (to avoid too frequent fragmentation)</li>
+        <li>Learning speed factor (adjusts estimates based on past performance)</li>
+        <li>Daily available study time</li>
+      </ul>
+      <div class="code-snippet" aria-label="Student class code snippet">
+<pre>public class Student {
+  private Map<String, Double> avgTimePerNode;
+  private Map<String, Integer> failedAttempts;
+  private Map<String, Double> partialCompletions;
+  private Map<String, LocalDate> lastFragmentationDate;
+  private double learningSpeedFactor;
+  private int dailyAvailableTime;
+  // ...
+}</pre>
+      </div>
+    </section>
+
+    <!-- Step 2: Priority Calculation -->
+    <section id="step2" class="step" tabindex="0" aria-labelledby="step2Title">
+      <h2 id="step2Title">Step 2: Calculate Priority Scores</h2>
+      <p>
+        Calculates a dynamic priority for each node based on multiple factors.
+      </p>
+      <div id="priorityDetails" aria-live="polite">
+        <p>Priority Score: <span id="priorityScore">-</span></p>
+        <details>
+          <summary>Show Priority Factors Breakdown</summary>
+          <ul>
+            <li>Base Priority: <span id="basePriority">-</span></li>
+            <li>Time Since Last Review: <span id="timeSinceReview">-</span></li>
+            <li>Failed Attempts: <span id="failedAttemptsFactor">-</span></li>
+            <li>Instructor Tagging: <span id="instructorTagFactor">-</span></li>
+            <li>Urgency (Upcoming Tests): <span id="testUrgencyFactor">-</span></li>
+            <li>Partial Fragment Bonus: <span id="partialFragmentFactor">-</span></li>
+            <li>Learning Speed Adjustment: <span id="speedAdjustmentFactor">-</span></li>
+          </ul>
+        </details>
+      </div>
+      <div class="code-snippet" aria-label="Priority calculator code snippet">
+<pre>public class PriorityCalculator {
+  public double calculatePriority(Node node, Student student) {
+    // Factors: base, time since review, failed attempts, instructor tag, test urgency, partial fragments, learning speed
+    // ...
+  }
+}</pre>
+      </div>
+    </section>
+
+    <!-- Step 3: Scheduler Engine Filtering -->
+    <section id="step3" class="step" tabindex="0" aria-labelledby="step3Title">
+      <h2 id="step3Title">Step 3: Filter Eligible Nodes</h2>
+      <p>
+        Filters nodes with prerequisites met and that are not completed yet.
+      </p>
+      <div class="code-snippet" aria-label="Filtering eligible nodes code snippet">
+<pre>List<Node> eligibleNodes = nodes.stream()
+  .filter(node -> prerequisitesMet(node, student))
+  .filter(node -> !node.isCompleted())
+  .collect(Collectors.toList());</pre>
+      </div>
+    </section>
+
+    <!-- Step 3.5: Topic Grouping & Interleaving -->
+    <section id="step3-5" class="step" tabindex="0" aria-labelledby="step3-5Title">
+      <h2 id="step3-5Title">Step 3.5: Grouping and Interleaving by Topic</h2>
+      <p>
+        To avoid monotony, nodes are grouped by topic categories and tasks are interleaved across topics during selection.
+      </p>
+      <div id="topicGroupsContainer" aria-live="polite">
+        <!-- Dynamic topic groups inserted here -->
+        <ul>
+          <li><strong>Math:</strong> Algebra, Geometry</li>
+          <li><strong>Science:</strong> Biology, Chemistry</li>
+          <li><strong>Language:</strong> Grammar, Vocabulary</li>
+        </ul>
+      </div>
+      <div class="code-snippet" aria-label="Topic grouping code snippet">
+<pre>Map<String, List<Node>> groupedByTopic = eligibleNodes.stream()
+  .collect(Collectors.groupingBy(Node::getTopic));</pre>
+      </div>
+    </section>
+
+    <!-- Step 4: Select Tasks Within Time Budget -->
+    <section id="step4" class="step" tabindex="0" aria-labelledby="step4Title">
+      <h2 id="step4Title">Step 4: Select Tasks Within Time Budget</h2>
+
+      <div id="fragmentationInfo" aria-live="polite">
+        <h3>Fragmentation Status</h3>
+        <p>
+          Task fragmentation is <span id="fragmentationAllowed">allowed</span>.<br />
+          Fragmentation cooldown: <span id="fragmentCooldownStatus">inactive</span>.
+        </p>
+        <div id="partialTasksContainer">
+          <h4>Partial Tasks Pending Completion:</h4>
+          <ul id="partialTasksList">
+            <li>Node 123 - 40% completed</li>
+            <li>Node 456 - 25% completed</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="taskContainer" aria-live="polite">
+        <!-- Scheduled tasks will appear here -->
+      </div>
+
+      <div class="code-snippet" aria-label="Task selection and fragmentation code snippet">
+<pre>for (Node node : sortedNodes) {
+  if (taskDuration &lt;= remainingTime) {
+    // assign full task
+  } else if (node.isFragmentable() &amp;&amp; canFragment(node)) {
+    // assign partial task fragment
+  }
+  // update remainingTime
+}</pre>
+      </div>
+    </section>
+
+    <!-- Step 5: Adaptive Features Summary -->
+    <section id="step5" class="step" tabindex="0" aria-labelledby="step5Title">
+      <h2 id="step5Title">Step 5: Adaptive Features</h2>
+      <ul>
+        <li>Learning speed factor updates based on actual vs estimated time</li>
+        <li>Partial completions tracked for fragmented learning</li>
+        <li>Fragmentation cooldown prevents excessive splitting</li>
+        <li>Dynamic priority adjusts with difficulty, reviews, instructor input, upcoming tests</li>
+      </ul>
+      <div class="code-snippet" aria-label="Adaptive features code snippet">
+<pre>student.updateLearningSpeed(actualTime, estimatedTime);
+student.trackPartialCompletion(nodeId, completionPercent);
+student.setFragmentationCooldown(nodeId, LocalDate.now());</pre>
+      </div>
+    </section>
+
+    <!-- Step 6: Update Student Stats Post Completion -->
+    <section id="step6" class="step" tabindex="0" aria-labelledby="step6Title">
+      <h2 id="step6Title">Step 6: Update Student Stats Post Completion</h2>
+      <p>
+        After the study session, the student's actual time spent and success rates update:
+      </p>
+      <ul>
+        <li>Average time per node</li>
+        <li>Learning speed factor</li>
+        <li>Failed attempts</li>
+        <li>Partial completion progress</li>
+      </ul>
+
+      <div id="statsUpdateSummary" aria-live="polite">
+        <p><strong>Before Update:</strong> Learning Speed Factor = 1.0</p>
+        <p><strong>After Update:</strong> Learning Speed Factor = 1.12</p>
+        <p><strong>Failed Attempts for Node 123:</strong> 2 → 1</p>
+        <p><strong>Partial Completion for Node 456:</strong> 0.4 → 0.7</p>
+      </div>
+      <div class="code-snippet" aria-label="Student stats update code snippet">
+<pre>student.updateAverageTime(nodeId, actualTime);
+student.updateLearningSpeedFactor();
+student.updateFailedAttempts(nodeId, success);
+student.updatePartialCompletion(nodeId, progress);</pre>
+      </div>
+    </section>
+
+  </main>
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+  const steps = Array.from(document.querySelectorAll('.step'));
+  const codeSnippet = document.getElementById('codeSnippet');
+  const scrollContainer = document.getElementById('scrollContainer');
+
+  // Helper: throttle function for scroll event efficiency
+  function throttle(fn, wait) {
+    let time = Date.now();
+    return function () {
+      if ((time + wait - Date.now()) < 0) {
+        fn();
+        time = Date.now();
       }
+    };
+  }
 
-      function onScroll() {
-        const containerRect = scrollContainer.getBoundingClientRect();
-        let maxVisibleHeight = 0;
-        let currentStep = null;
+  // On scroll, find the step mostly visible and update UI accordingly
+  function onScroll() {
+    const containerRect = scrollContainer.getBoundingClientRect();
 
-        for (const step of steps) {
-          const rect = step.getBoundingClientRect();
-          const visibleTop = Math.max(rect.top, containerRect.top);
-          const visibleBottom = Math.min(rect.bottom, containerRect.bottom);
-          const visibleHeight = Math.max(0, visibleBottom - visibleTop);
+    // Find step with largest visible portion in viewport of scrollContainer
+    let maxVisibleHeight = 0;
+    let currentStep = null;
 
-          if (visibleHeight > maxVisibleHeight) {
-            maxVisibleHeight = visibleHeight;
-            currentStep = step;
-          }
+    for (const step of steps) {
+      const rect = step.getBoundingClientRect();
+
+      // Calculate visible height inside the container viewport
+      const visibleTop = Math.max(rect.top, containerRect.top);
+      const visibleBottom = Math.min(rect.bottom, containerRect.bottom);
+      const visibleHeight = Math.max(0, visibleBottom - visibleTop);
+
+      if (visibleHeight > maxVisibleHeight) {
+        maxVisibleHeight = visibleHeight;
+        currentStep = step;
+      }
+    }
+
+    if (currentStep) {
+      // Remove active highlight from all steps
+      steps.forEach(s => s.classList.remove('active-step'));
+
+      // Add highlight to current step
+      currentStep.classList.add('active-step');
+
+      // Update code snippet text
+      const code = currentStep.dataset.code || '';
+      codeSnippet.textContent = code;
+    }
+  }
+
+  // Initialize: add active-step class to first step & code snippet
+  if (steps.length) {
+    steps[0].classList.add('active-step');
+    codeSnippet.textContent = steps[0].dataset.code || '';
+  }
+
+  // Listen for scroll in container, throttle for performance
+  scrollContainer.addEventListener('scroll', throttle(onScroll, 100));
+
+  // Optional: handle partial task checkbox toggles (if you have checkboxes)
+  const partialTasksList = document.getElementById('partialTasksList');
+  if (partialTasksList) {
+    partialTasksList.addEventListener('change', e => {
+      if (e.target.matches('input[type="checkbox"]')) {
+        // Example: you can mark task completed, update UI, etc.
+        const li = e.target.closest('li');
+        if (e.target.checked) {
+          li.style.textDecoration = 'line-through';
+          li.style.opacity = '0.7';
+        } else {
+          li.style.textDecoration = 'none';
+          li.style.opacity = '1';
         }
-
-        if (currentStep) {
-          steps.forEach(s => s.classList.remove('active-step'));
-          currentStep.classList.add('active-step');
-          const code = currentStep.dataset.code || '';
-          if (codeSnippet) codeSnippet.textContent = code;
-        }
-      }
-
-      if (steps.length) {
-        steps[0].classList.add('active-step');
-        if (codeSnippet) codeSnippet.textContent = steps[0].dataset.code || '';
-      }
-
-      scrollContainer.addEventListener('scroll', throttle(onScroll, 100));
-
-      const partialTasksList = document.getElementById('partialTasksList');
-      if (partialTasksList) {
-        partialTasksList.addEventListener('change', e => {
-          if (e.target.matches('input[type="checkbox"]')) {
-            const li = e.target.closest('li');
-            if (e.target.checked) {
-              li.style.textDecoration = 'line-through';
-              li.style.opacity = '0.7';
-            } else {
-              li.style.textDecoration = 'none';
-              li.style.opacity = '1';
-            }
-          }
-        });
-      }
-
-      const dailyTimeInput = document.getElementById('dailyTimeInput');
-      if (dailyTimeInput) {
-        dailyTimeInput.addEventListener('input', e => {
-          console.log('Available study time changed:', e.target.value);
-        });
       }
     });
-  </script>
+  }
+
+  // Additional: example syncing available study time input with JS variables (expand as needed)
+  const availableTimeInput = document.getElementById('availableTimeInput');
+  if (availableTimeInput) {
+    availableTimeInput.addEventListener('input', e => {
+      // You can read value and update scheduler logic here
+      // e.g. update daily available time in scheduler engine
+      // For now just log
+      console.log('Available study time changed:', e.target.value);
+    });
+  }
+});
+    </script>
 </body>
 </html>
