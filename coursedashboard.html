@@ -468,12 +468,22 @@ function loadTasks() {
   const saved = JSON.parse(localStorage.getItem('tasks') || '[]');
 
   if (saved.length > 0) {
-    saved.forEach(task => addTask(task.text, task.completed));
-  } else {
-    const generated = generateRandomCSTasks();
-    generated.forEach(task => addTask(task));
+  saved.forEach(task => addTask(task.text, task.completed));
+} else {
+  const generated = generateRandomCSTasks();
+
+  // Randomly complete some tasks (e.g., 3 out of 8)
+  const completedIndices = new Set();
+  while (completedIndices.size < 3) {
+    completedIndices.add(Math.floor(Math.random() * generated.length));
   }
+
+  generated.forEach((task, index) => {
+    const isCompleted = completedIndices.has(index);
+    addTask(task, isCompleted);
+  });
 }
+
     loadTasks();
   </script>
 </body>
