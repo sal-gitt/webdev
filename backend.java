@@ -40,11 +40,15 @@ public class AdaptiveScheduler {
         }
 
         public void updateAvgTimeSpent(String nodeId, double newTime) {
-            double oldAvg = avgTimeSpent.getOrDefault(nodeId, 0.0);
-            if (oldAvg == 0.0) avgTimeSpent.put(nodeId, newTime);
-            else avgTimeSpent.put(nodeId, (oldAvg + newTime) / 2); // simple average smoothing
-        }
-
+    double alpha = 0.3;
+    double oldAvg = avgTimeSpent.getOrDefault(nodeId, 0.0);
+    if (oldAvg == 0.0) {
+        avgTimeSpent.put(nodeId, newTime);
+    } else {
+        double updatedAvg = oldAvg * (1 - alpha) + newTime * alpha;
+        avgTimeSpent.put(nodeId, updatedAvg);
+    }
+}
         public int getFailedAttempts(String nodeId) {
             return failAttempts.getOrDefault(nodeId, 0);
         }
@@ -114,11 +118,12 @@ public class AdaptiveScheduler {
         private LocalDate lastReviewDate;
         private Integer daysUntilTest;    // nullable; days until next test for this node
         private boolean fragmentable;
-        private String topic;             // for interleaving
+        private String topic;     // for interleaving
+        private double baseEstimatedTime;
 
         private double finalPriority;    // computed after calculation
 
-        public Node(String id, List<String> prerequisites, double basePriority, boolean fragmentable, String topic) {
+        public Node(String id, List<String> prerequisites, double basePriority, boolean fragmentable, String topic, double baseEstimatedTime) {
             this.id = id;
             this.prerequisites = prerequisites;
             this.basePriority = basePriority;
@@ -130,6 +135,7 @@ public class AdaptiveScheduler {
             this.daysUntilTest = null;
             this.fragmentable = fragmentable;
             this.topic = topic;
+            this.baseEstimatedTime = baseEstimatedTime;
         }
 
         public String getId() {
@@ -391,19 +397,26 @@ public class AdaptiveScheduler {
                             : node.getEstimatedTime();
 
                     if (node.isFragmentable() && nodeRemainingTime > remainingTime
-                            && nodeRemainingTime > student.getDailyAvailableTime() * 0.5) {
+        && nodeRemainingTime > student.getDailyAvailableTime() * 0.5) {
 
-                        if (!student.recentlyFragmented(node.getId(), FRAGMENTATION_COOLDOWN_DAYS)) {
-                            List<Task> fragments = fragmentNode(node, remainingTime, student);
-                            finalTasks.addAll(fragments);
-                            student.updateLastFragmentDate(node.getId());
-                            remainingTime = 0;
-                            if (debug) {
-                                System.out.printf("DEBUG: Node %s fragmented into %d tasks%n", node.getId(), fragments.size());
-                            }
-                            queue.poll();
-                            madeProgress = true;
-                        } else {
+    if (!student.recentlyFragmented(node.getId(), FRAGMENTATION_COOLDOWN_DAYS)) {
+        List<Task> fragments = fragmentNode(node, remainingTime, student);
+        for (Task fragment : fragments) {
+            if (fragment.getEstimatedDuration() <= remainingTime) {
+                finalTasks.add(fragment);
+                remainingTime -= fragment.getEstimatedDuration();
+            } else {
+                break;
+            }
+        }
+        student.updateLastFragmentDate(node.getId());
+        if (debug) {
+            System.out.printf("DEBUG: Node %s fragmented into %d tasks%n", node.getId(), fragments.size());
+        }
+        queue.poll();
+        madeProgress = true;
+        }
+             else {
                             if (nodeRemainingTime <= remainingTime) {
                                 finalTasks.add(createTaskFromNode(node, false));
                                 remainingTime -= nodeRemainingTime;
@@ -444,7 +457,7 @@ public class AdaptiveScheduler {
         }
 
         private double estimateTime(Node node, Student student) {
-            double base = node.getBasePriority() * 5; // dummy base estimate, tune as needed
+            double base = node.baseEstimatedTime;// dummy base estimate, tune as needed
             double avg = student.getAvgTimeSpent(node.getId());
             double estimate = avg > 0 ? avg : base;
             return estimate / student.getLearningSpeedFactor();
@@ -481,9 +494,9 @@ public class AdaptiveScheduler {
     // ------------- Example main method to test -----------------
     public static void main(String[] args) {
         Student student = new Student("S1", 90); // 90 minutes available
-        Node node1 = new Node("N1", List.of(), 5.0, true, "Math");
-        Node node2 = new Node("N2", List.of("N1"), 3.0, false, "Science");
-        Node node3 = new Node("N3", List.of(), 4.0, true, "Math");
+        Node node1 = new Node("N1", List.of(), 5.0, true, "Math", 30.0);
+        Node node2 = new Node("N2", List.of("N1"), 3.0, false, "Science", 20.0);
+        Node node3 = new Node("N3", List.of(), 4.0, true, "Math", 50.0);
 
         List<Node> nodes = Arrays.asList(node1, node2, node3);
 
