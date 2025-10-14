@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    /* Reset & base styles */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background: radial-gradient(circle at top left, #0a0a0a, #141414, #000);
+      color: #00ffb4;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 2rem;
+    }
+
+    .dashboard {
+      width: 100%;
+      max-width: 900px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+      background: rgba(0, 255, 180, 0.07);
+      border-radius: 16px;
+      box-shadow: 0 0 40px rgba(0, 255, 180, 0.3);
+      border: 1px solid rgba(0, 255, 180, 0.3);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+    }
+
+    .top-section, .bottom-section {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .top-section {
+      justify-content: space-around;
+    }
+    .bottom-section {
+      justify-content: center;
+    }
+
+    /* Glass card style for neon theme */
+    .glass-card {
+      position: relative;
+      background: rgba(0, 255, 180, 0.15);
+      border-radius: 16px;
+      box-shadow: 0 0 20px rgba(0, 255, 180, 0.6);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(0, 255, 180, 0.5);
+      padding: 1.5rem;
+      color: #00ffb4;
+      overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .glass-card:hover {
+      transform: translateY(-6px) perspective(600px) rotateX(1deg) rotateY(1deg);
+      box-shadow: 0 0 30px #00ffb4, 0 0 60px #00ffb4;
+    }
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle at top left,
+                 rgba(0, 255, 180, 0.3),
+                 rgba(0, 255, 180, 0) 60%);
+      pointer-events: none;
+      transition: transform 0.5s ease, opacity 0.5s ease;
+      opacity: 0.6;
+      transform: translate(0,0) scale(0.8);
+      border-radius: 16px;
+    }
+    .glass-card:hover::before {
+      opacity: 0.9;
+      transform: translate(20px, 20px) scale(1);
+    }
+    .glass-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml;utf8,\
+        <svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' opacity='0.04'>\
+        <filter id='noise'><feTurbulence type='fractalNoise' baseFrequency='0.8'/></filter>\
+        <rect width='100%' height='100%' filter='url(#noise)' fill='#00ffb4'/></svg>");
+      pointer-events: none;
+      border-radius: 16px;
+    }
+
+    /* Progress Card */
+    .progress-card {
+      width: 200px;
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #00ffb4;
+    }
+    .progress-ring {
+      position: relative;
+    }
+    .progress-ring svg {
+      transform: rotate(-90deg);
+    }
+    .progress-ring__circle {
+      stroke: #00ffb4;
+      stroke-width: 10;
+      fill: transparent;
+      transition: stroke-dashoffset 0.5s;
+      transform-origin: center;
+    }
+    .progress-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Orbitron', monospace, sans-serif;
+      font-weight: 700;
+      font-size: 1.4rem;
+      letter-spacing: 0.05em;
+      color: #00ffb4;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Activity Graph Card */
+    .activity-card {
+      flex: 1;
+      min-width: 260px;
+      background: rgba(0, 255, 180, 0.1);
+      border-radius: 16px;
+      padding: 1rem;
+      box-shadow: 0 0 30px rgba(0, 255, 180, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(0, 255, 180, 0.4);
+    }
+
+    /* To‑Do List Card */
+    .todo-card {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(0, 255, 180, 0.15);
+      border-radius: 16px;
+      padding: 1.8rem;
+      box-shadow: 0 0 30px rgba(0, 255, 180, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(0, 255, 180, 0.5);
+      color: #00ffb4;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .todo-card h3 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #00ffb4;
+      font-family: 'Inter', sans-serif;
+    }
+    #todoList {
+      list-style: none;
+      flex-grow: 1;
+      overflow-y: auto;
+    }
+    #todoList li {
+      opacity: 0;
+      transform: translateX(-15px);
+      animation: fadeInSlide 0.5s forwards;
+      position: relative;
+      cursor: pointer;
+      user-select: none;
+      padding: 0.5rem;
+      border-bottom: 1px solid rgba(0,255,180,0.3);
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    @keyframes fadeInSlide {
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    #todoList li.completed {
+      text-decoration: line-through;
+      color: #88ffcc;
+      background: rgba(0, 255, 180, 0.1);
+    }
+    #todoList li.completed::after {
+      content: "✓";
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%) scale(0);
+      color: #00ffb4;
+      font-weight: 700;
+      animation: checkmarkPop 0.3s forwards;
+    }
+    @keyframes checkmarkPop {
+      to {
+        transform: translateY(-50%) scale(1);
+      }
+    }
+    #newTask {
+      width: 100%;
+      padding: 0.5rem;
+      border: 1px solid rgba(0,255,180,0.5);
+      border-radius: 4px;
+      background: rgba(0, 255, 180, 0.02);
+      color: #00ffb4;
+      transition: box-shadow 0.3s ease;
+    }
+    #newTask:focus {
+      box-shadow: 0 0 10px 2px #00ffb4;
+      outline: none;
+    }
+    #addTaskBtn {
+      padding: 0.5rem 1rem;
+      background-color: #00ffb4;
+      color: #000;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.3s ease;
+    }
+    #addTaskBtn:active {
+      transform: scale(0.95);
+      box-shadow: 0 4px 10px rgba(0,255,180,0.6);
+    }
+
+    @media (max-width: 640px) {
+      .top-section, .bottom-section {
+        flex-direction: column;
+        align-items: center;
+      }
+      .progress-card, .activity-card, .todo-card {
+        width: 100%;
+        max-width: none;
+      }
+    }
+    #todoList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  list-style: none;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+#todoList li {
+  border: 1px solid rgba(0,255,180,0.3);
+  border-radius: 8px;
+  text-align: center;
+  transition: all 0.3s ease;
+  background: rgba(0, 255, 180, 0.05);
+}
+#todoList li:hover {
+  background-color: rgba(0, 255, 180, 0.1);
+}
+
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <div class="top-section">
+      <div class="progress-card glass-card">
+        <div class="progress-ring">
+          <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+            <circle
+              class="progress-ring__circle"
+              r="52"
+              cx="60"
+              cy="60"
+              stroke-dasharray="326.7256"
+              stroke-dashoffset="326.7256"
+            />
+          </svg>
+          <div class="progress-text" aria-live="polite" aria-atomic="true">0%</div>
+        </div>
+      </div>
+
+      <div class="activity-card glass-card">
+        <canvas id="activityChart" aria-label="Weekly activity line graph" role="img"></canvas>
+      </div>
+    </div>
+
+    <div class="bottom-section">
+      <section class="todo-card glass-card" aria-label="TODAY'S TASKS">
+        <h3>Today's Tasks</h3>
+        <ul id="todoList" aria-live="polite" aria-atomic="true"></ul>
+        <!--
+        <input
+          type="text"
+          id="newTask"
+          placeholder="Add a new task..."
+          aria-label="Add a new task"
+          autocomplete="off"
+        />
+        <button id="addTaskBtn" aria-label="Add task button">Add Task</button>
+      -->
+      </section>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // ======== Circular Progress Bar Setup ========
+    const circle = document.querySelector('.progress-ring__circle');
+    const radius = circle.r.baseVal.value;
+    const circumference = 2 * Math.PI * radius;
+
+    circle.style.strokeDasharray = circumference;
+    circle.style.strokeDashoffset = circumference;
+
+    const progressText = document.querySelector('.progress-text');
+
+    function setProgress(progress) {
+      const offset = circumference - (progress / 100) * circumference;
+      circle.style.strokeDashoffset = offset;
+      progressText.textContent = `${progress}%`;
+    }
+
+    // ======== To-Do List Functionality ========
+    const todoList = document.getElementById('todoList');
+    const addTaskBtn = document.getElementById('addTaskBtn');
+    const newTaskInput = document.getElementById('newTask');
+
+    function saveTasks() {
+      const tasks = Array.from(todoList.children).map(li => ({
+        text: li.textContent.replace("✓", "").trim(),
+        completed: li.classList.contains('completed')
+      }));
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function addTask(taskText, completed = false) {
+      const li = document.createElement('li');
+      li.textContent = taskText;
+      if (completed) li.classList.add('completed');
+
+      li.addEventListener('click', () => {
+        li.classList.toggle('completed');
+        updateProgressBar();
+        saveTasks();
+      });
+
+      li.style.opacity = '0';
+      li.style.transform = 'translateX(-15px)';
+      todoList.appendChild(li);
+      requestAnimationFrame(() => {
+        li.style.opacity = '1';
+        li.style.transform = 'translateX(0)';
+      });
+
+      updateProgressBar();
+      saveTasks();
+    }
+
+    function loadTasks() {
+      const saved = JSON.parse(localStorage.getItem('tasks') || '[]');
+      saved.forEach(task => addTask(task.text, task.completed));
+    }
+
+      //addTaskBtn.addEventListener('click', () => {
+      //const taskText = newTaskInput.value.trim();
+      //if (taskText) {
+        //addTask(taskText);
+        //newTaskInput.value = '';
+      //}
+    //});
+    //newTaskInput.addEventListener('keydown', (e) => {
+      //if (e.key === 'Enter') {
+        //e.preventDefault();
+        //addTaskBtn.click();
+      //}
+    //});
+
+    function updateProgressBar() {
+      const tasks = todoList.querySelectorAll('li');
+      const completedTasks = todoList.querySelectorAll('li.completed');
+      const progress = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
+      setProgress(progress);
+    }
+
+    // ======== Activity Chart ========
+    const ctx = document.getElementById('activityChart').getContext('2d');
+    function generateRandomData() {
+      return Array.from({ length: 7 }, () => Math.floor(Math.random() * 101));
+    }
+    const activityChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        datasets: [{
+          label: 'Activity Level',
+          data: generateRandomData(),
+          fill: false,
+          borderColor: 'rgba(0, 255, 180, 1)',
+          borderWidth: 2,
+          tension: 0,
+          pointRadius: 5,
+          pointBackgroundColor: 'rgba(0, 255, 180, 1)',
+          pointHoverRadius: 7,
+          pointHoverBackgroundColor: '#00ffb4',
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            mode: 'nearest',
+            intersect: false,
+            backgroundColor: 'rgba(0,255,180,0.9)',
+            titleColor: '#000',
+            bodyColor: '#000',
+            cornerRadius: 6,
+            caretSize: 6,
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(0,255,180,0.1)' },
+            ticks: { color: '#00ffb4', stepSize: 10, maxTicksLimit: 6 }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { color: '#00ffb4' }
+          }
+        }
+      }
+    });
+    // Generate CS-related random tasks
+function generateRandomCSTasks() {
+  const courses = ['CS101', 'CS102', 'CS103', 'CS104'];
+  const actions = ['Implement', 'Debug', 'Review', 'Optimize', 'Submit'];
+  const topics = [
+    'Sorting Algorithm', 'Binary Search Tree', 'Dijkstra’s Algorithm',
+    'REST API', 'Recursion', 'Unit Tests', 'Dynamic Programming', 'Graphs'
+  ];
+  const randomTasks = [];
+
+  for (let i = 0; i < 8; i++) {
+    const course = courses[Math.floor(Math.random() * courses.length)];
+    const action = actions[Math.floor(Math.random() * actions.length)];
+    const topic = topics[Math.floor(Math.random() * topics.length)];
+    randomTasks.push(`${course}: ${action} ${topic}`);
+  }
+
+  return randomTasks;
+}
+    // ======== Load initial tasks & progress ========
+function loadTasks() {
+  const saved = JSON.parse(localStorage.getItem('tasks') || '[]');
+
+  if (saved.length > 0) {
+    saved.forEach(task => addTask(task.text, task.completed));
+  } else {
+    const generated = generateRandomCSTasks();
+    generated.forEach(task => addTask(task));
+  }
+}
+    loadTasks();
+  </script>
+</body>
+</html>
