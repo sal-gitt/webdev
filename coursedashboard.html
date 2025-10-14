@@ -3,13 +3,199 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CS Dashboard Tasks</title>
+  <title>Dashboard — CS Tasks</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet" />
   <style>
-    /* --- (same CSS as before for layout, cards, grid etc.) --- */
-    /* To keep this concise, I’ll omit repeated styles from earlier.
-       Let me know if you want the full CSS again. */
+    /* Reset & base styles */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background: radial-gradient(circle at top left, #0a0a0a, #141414, #000);
+      color: #00ffb4;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 2rem;
+    }
+
+    .dashboard {
+      width: 100%;
+      max-width: 900px;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+      background: rgba(0, 255, 180, 0.07);
+      border-radius: 16px;
+      box-shadow: 0 0 40px rgba(0, 255, 180, 0.3);
+      border: 1px solid rgba(0, 255, 180, 0.3);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+    }
+
+    .top-section, .bottom-section {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .top-section {
+      justify-content: space-around;
+    }
+    .bottom-section {
+      justify-content: center;
+    }
+
+    /* Glass card style (neon theme) */
+    .glass-card {
+      position: relative;
+      background: rgba(0, 255, 180, 0.15);
+      border-radius: 16px;
+      box-shadow: 0 0 20px rgba(0, 255, 180, 0.6);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(0, 255, 180, 0.5);
+      padding: 1.5rem;
+      color: #00ffb4;
+      overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .glass-card:hover {
+      transform: translateY(-6px) perspective(600px) rotateX(1deg) rotateY(1deg);
+      box-shadow: 0 0 30px #00ffb4, 0 0 60px #00ffb4;
+    }
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle at top left,
+                 rgba(0, 255, 180, 0.3),
+                 rgba(0, 255, 180, 0) 60%);
+      pointer-events: none;
+      transition: transform 0.5s ease, opacity 0.5s ease;
+      opacity: 0.6;
+      transform: translate(0,0) scale(0.8);
+      border-radius: 16px;
+    }
+    .glass-card:hover::before {
+      opacity: 0.9;
+      transform: translate(20px, 20px) scale(1);
+    }
+    .glass-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml;utf8,\
+        <svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' opacity='0.04'>\
+        <filter id='noise'><feTurbulence type='fractalNoise' baseFrequency='0.8'/></filter>\
+        <rect width='100%' height='100%' filter='url(#noise)' fill='#00ffb4'/></svg>");
+      pointer-events: none;
+      border-radius: 16px;
+    }
+
+    /* Progress Card */
+    .progress-card {
+      width: 200px;
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #00ffb4;
+    }
+    .progress-ring {
+      position: relative;
+    }
+    .progress-ring svg {
+      transform: rotate(-90deg);
+    }
+    .progress-ring__circle {
+      stroke: #00ffb4;
+      stroke-width: 10;
+      fill: transparent;
+      transition: stroke-dashoffset 0.5s;
+      transform-origin: center;
+    }
+    .progress-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Orbitron', monospace, sans-serif;
+      font-weight: 700;
+      font-size: 1.4rem;
+      letter-spacing: 0.05em;
+      color: #00ffb4;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Activity Graph Card */
+    .activity-card {
+      flex: 1;
+      min-width: 260px;
+      background: rgba(0, 255, 180, 0.1);
+      border-radius: 16px;
+      padding: 1rem;
+      box-shadow: 0 0 30px rgba(0, 255, 180, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(0, 255, 180, 0.4);
+    }
+
+    /* To‑Do List as grid / dynamic arrangement */
+    .todo-grid {
+      width: 100%;
+      max-width: 360px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 1rem;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .todo-item {
+      background: rgba(0, 255, 180, 0.15);
+      border: 1px solid rgba(0, 255, 180, 0.5);
+      border-radius: 12px;
+      padding: 1rem;
+      font-weight: 600;
+      color: #00ffb4;
+      cursor: default;
+      transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease;
+      user-select: none;
+      box-shadow: 0 0 15px rgba(0, 255, 180, 0.4);
+      text-align: center;
+    }
+    .todo-item:hover {
+      background: rgba(0, 255, 180, 0.3);
+      box-shadow: 0 0 30px #00ffb4;
+      transform: translateY(-3px);
+    }
+    .todo-item.completed {
+      background: rgba(0, 255, 180, 0.05);
+      color: #88ffcc;
+      text-decoration: line-through;
+    }
+
+    @media (max-width: 640px) {
+      .top-section, .bottom-section {
+        flex-direction: column;
+        align-items: center;
+      }
+      .progress-card, .activity-card {
+        width: 100%;
+        max-width: none;
+      }
+      .todo-grid {
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      }
+    }
   </style>
 </head>
 <body>
@@ -17,43 +203,49 @@
     <div class="top-section">
       <div class="progress-card glass-card">
         <div class="progress-ring">
-          <svg width="120" height="120" viewBox="0 0 120 120">
-            <circle class="progress-ring__circle" r="52" cx="60" cy="60" />
+          <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+            <circle
+              class="progress-ring__circle"
+              r="52"
+              cx="60"
+              cy="60"
+              stroke-dasharray="326.7256"
+              stroke-dashoffset="326.7256"
+            />
           </svg>
-          <div class="progress-text">0%</div>
+          <div class="progress-text" aria-live="polite" aria-atomic="true">0%</div>
         </div>
       </div>
 
       <div class="activity-card glass-card">
-        <canvas id="activityChart" aria-label="Weekly activity graph"></canvas>
+        <canvas id="activityChart" aria-label="Weekly activity line graph" role="img"></canvas>
       </div>
     </div>
 
     <div class="bottom-section">
-      <ul class="todo-grid" id="todoGrid" aria-label="Today's Tasks">
-        <!-- Tasks will be injected by JS -->
+      <ul class="todo-grid" id="todoGrid" aria-label="Today’s Tasks">
+        <!-- JS will inject tasks here -->
       </ul>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
-    // === Progress Ring Setup ===
+    // ======== Progress ring logic ========
     const circle = document.querySelector('.progress-ring__circle');
-    const radius = circle.r.baseVal.value = 52;
+    const radius = circle.r.baseVal.value;
     const circumference = 2 * Math.PI * radius;
     circle.style.strokeDasharray = circumference;
-    circle.style.strokeWidth = 10;
-    circle.style.fill = 'transparent';
-    const progressText = document.querySelector('.progress-text');
+    circle.style.strokeDashoffset = circumference;
 
+    const progressText = document.querySelector('.progress-text');
     function setProgress(percent) {
       const offset = circumference - (percent / 100) * circumference;
       circle.style.strokeDashoffset = offset;
-      progressText.textContent = `${percent}%`;
+      progressText.textContent = percent + '%';
     }
 
-    // === Chart.js Activity Graph ===
+    // ======== Activity Chart configuration, same style as course selection page ========
     const ctx = document.getElementById('activityChart').getContext('2d');
     const activityChart = new Chart(ctx, {
       type: 'line',
@@ -61,72 +253,73 @@
         labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
         datasets: [{
           label: 'Activity',
-          data: [10, 20, 15, 18, 25, 22, 30],
+          data: [12, 19, 15, 22, 30, 25, 28],  // fixed sample data (or you can randomize)
           fill: false,
           borderColor: 'rgba(0, 255, 180, 1)',
           borderWidth: 2,
           tension: 0,
-          pointRadius: 4,
+          pointRadius: 5,
           pointBackgroundColor: 'rgba(0, 255, 180, 1)',
+          pointHoverRadius: 7,
+          pointHoverBackgroundColor: '#00ffb4',
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            mode: 'nearest',
+            intersect: false,
+            backgroundColor: 'rgba(0,255,180,0.9)',
+            titleColor: '#000',
+            bodyColor: '#000',
+            cornerRadius: 6,
+            caretSize: 6,
+          }
+        },
         scales: {
           y: {
             beginAtZero: true,
-            ticks: { color: '#00ffb4' },
-            grid: { color: 'rgba(0,255,180,0.1)' }
+            grid: {
+              color: 'rgba(0,255,180,0.1)'
+            },
+            ticks: {
+              color: '#00ffb4',
+              stepSize: 5,
+              maxTicksLimit: 6,
+            }
           },
           x: {
-            ticks: { color: '#00ffb4' },
-            grid: { display: false }
+            grid: {
+              display: false
+            },
+            ticks: {
+              color: '#00ffb4',
+            }
           }
         }
       }
     });
 
-    // === Dynamic CS-Related Task Generation ===
-    const courses = ['CS101', 'CS102', 'CS103', 'CS104', 'CS105'];
-    const topics = [
-      'Implement', 'Debug', 'Test', 'Refactor', 'Submit',
-      'Document', 'Optimize', 'Review'
-    ];
+    // ======== To-Do Tasks (random / sample) ========
     const tasks = [
-      'Sorting Algorithms',
-      'Binary Search Trees',
-      'Graph Traversal',
-      'Dijkstra’s Algorithm',
-      'Recursion Practice',
-      'Dynamic Programming',
-      'Database Query',
-      'REST API',
-      'Unit Tests',
-      'Code Documentation'
+      "CS101: Read Lecture Notes",
+      "CS102: Write Assignment 2",
+      "CS103: Lab Report",
+      "CS104: Review Pseudocode",
+      "CS105: Practice Algorithms",
+      "CS106: Prepare Quiz",
+      "CS107: Debug Code",
+      "CS108: Project Planning"
     ];
-
-    function getRandomItem(arr) {
-      return arr[Math.floor(Math.random() * arr.length)];
-    }
-
-    function generateTasks(count = 10) {
-      const generated = [];
-      for (let i = 0; i < count; i++) {
-        const course = getRandomItem(courses);
-        const action = getRandomItem(topics);
-        const topic = getRandomItem(tasks);
-        generated.push(`${course}: ${action} ${topic}`);
-      }
-      return generated;
-    }
 
     const todoGrid = document.getElementById('todoGrid');
 
-    function renderTasks(taskList) {
+    function renderTasks() {
       todoGrid.innerHTML = '';
-      taskList.forEach(task => {
+      tasks.forEach((task, idx) => {
         const li = document.createElement('li');
         li.className = 'todo-item';
         li.textContent = task;
@@ -136,19 +329,18 @@
         });
         todoGrid.appendChild(li);
       });
-      updateProgress(); // Ensure it's run after DOM is ready
+      updateProgress();
     }
 
     function updateProgress() {
-      const all = document.querySelectorAll('.todo-item');
-      const completed = document.querySelectorAll('.todo-item.completed');
-      const percent = all.length ? Math.round((completed.length / all.length) * 100) : 0;
-      setProgress(percent);
+      const items = todoGrid.querySelectorAll('.todo-item');
+      const completed = todoGrid.querySelectorAll('.todo-item.completed');
+      const pct = items.length ? Math.round((completed.length / items.length) * 100) : 0;
+      setProgress(pct);
     }
 
-    // === Initialize ===
-    const generatedTasks = generateTasks(12);
-    renderTasks(generatedTasks);
+    // Initial rendering
+    renderTasks();
   </script>
 </body>
 </html>
