@@ -344,18 +344,35 @@
       }));
       localStorage.setItem('tasks', JSON.stringify(tasks));
     }
+function updateProgressBar() {
+  const tasks = todoList.querySelectorAll('li');
+  const completedTasks = todoList.querySelectorAll('li.completed');
+  const progress = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
+  setProgress(progress);
+}
 
-    function addTask(taskText, completed = false) {
-      const li = document.createElement('li');
-      li.textContent = taskText;
-      if (completed) li.classList.add('completed');
+function addTask(taskText, completed = false) {
+  const li = document.createElement('li');
+  li.textContent = taskText;
+  if (completed) li.classList.add('completed');
 
-      li.addEventListener('click', () => {
-        li.classList.toggle('completed');
-        updateProgressBar();
-        saveTasks();
-      });
+  li.addEventListener('click', () => {
+    li.classList.toggle('completed');
+    updateProgressBar();
+    saveTasks();
+  });
 
+  li.style.opacity = '0';
+  li.style.transform = 'translateX(-15px)';
+  todoList.appendChild(li);
+  requestAnimationFrame(() => {
+    li.style.opacity = '1';
+    li.style.transform = 'translateX(0)';
+  });
+
+  updateProgressBar(); // Now this works!
+  saveTasks();
+}
       li.style.opacity = '0';
       li.style.transform = 'translateX(-15px)';
       todoList.appendChild(li);
