@@ -249,6 +249,27 @@
         max-width: none;
       }
     }
+    #todoList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  list-style: none;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+#todoList li {
+  border: 1px solid rgba(0,255,180,0.3);
+  border-radius: 8px;
+  text-align: center;
+  transition: all 0.3s ease;
+  background: rgba(0, 255, 180, 0.05);
+}
+#todoList li:hover {
+  background-color: rgba(0, 255, 180, 0.1);
+}
+
   </style>
 </head>
 <body>
@@ -279,6 +300,7 @@
       <section class="todo-card glass-card" aria-label="TODAY'S TASKS">
         <h3>Today's Tasks</h3>
         <ul id="todoList" aria-live="polite" aria-atomic="true"></ul>
+        <!--
         <input
           type="text"
           id="newTask"
@@ -287,6 +309,7 @@
           autocomplete="off"
         />
         <button id="addTaskBtn" aria-label="Add task button">Add Task</button>
+      -->
       </section>
     </div>
   </div>
@@ -350,19 +373,19 @@
       saved.forEach(task => addTask(task.text, task.completed));
     }
 
-    addTaskBtn.addEventListener('click', () => {
-      const taskText = newTaskInput.value.trim();
-      if (taskText) {
-        addTask(taskText);
-        newTaskInput.value = '';
-      }
-    });
-    newTaskInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addTaskBtn.click();
-      }
-    });
+      //addTaskBtn.addEventListener('click', () => {
+      //const taskText = newTaskInput.value.trim();
+      //if (taskText) {
+        //addTask(taskText);
+        //newTaskInput.value = '';
+      //}
+    //});
+    //newTaskInput.addEventListener('keydown', (e) => {
+      //if (e.key === 'Enter') {
+        //e.preventDefault();
+        //addTaskBtn.click();
+      //}
+    //});
 
     function updateProgressBar() {
       const tasks = todoList.querySelectorAll('li');
@@ -421,8 +444,36 @@
         }
       }
     });
+    // Generate CS-related random tasks
+function generateRandomCSTasks() {
+  const courses = ['CS101', 'CS102', 'CS103', 'CS104'];
+  const actions = ['Implement', 'Debug', 'Review', 'Optimize', 'Submit'];
+  const topics = [
+    'Sorting Algorithm', 'Binary Search Tree', 'Dijkstra’s Algorithm',
+    'REST API', 'Recursion', 'Unit Tests', 'Dynamic Programming', 'Graphs'
+  ];
+  const randomTasks = [];
 
+  for (let i = 0; i < 8; i++) {
+    const course = courses[Math.floor(Math.random() * courses.length)];
+    const action = actions[Math.floor(Math.random() * actions.length)];
+    const topic = topics[Math.floor(Math.random() * topics.length)];
+    randomTasks.push(`${course}: ${action} ${topic}`);
+  }
+
+  return randomTasks;
+}
     // ======== Load initial tasks & progress ========
+function loadTasks() {
+  const saved = JSON.parse(localStorage.getItem('tasks') || '[]');
+
+  if (saved.length > 0) {
+    saved.forEach(task => addTask(task.text, task.completed));
+  } else {
+    const generated = generateRandomCSTasks();
+    generated.forEach(task => addTask(task));
+  }
+}
     loadTasks();
   </script>
 </body>
