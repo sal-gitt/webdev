@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Learning Task Selector</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  /* Reset */
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+  }
+
+  body, html {
+    height: 100%;
+    font-family: 'Inter', sans-serif;
+    background: radial-gradient(circle at top left, #0a0a0a, #141414, #000);
+    color: #00ffb4;
+    text-transform: uppercase;
+    overflow: hidden;
+  }
+
+  #backgroundCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  #appContainer {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 40px auto 60px;
+    background: linear-gradient(to bottom, #222, #111);
+    border-radius: 12px;
+    border: 1px solid rgba(0, 255, 180, 0.2);
+    box-shadow: 0 0 25px rgba(0, 255, 180, 0.15);
+    padding: 30px 40px;
+    user-select: none;
+  }
+
+  h1 {
+    letter-spacing: 3px;
+    font-weight: 700;
+    margin-bottom: 30px;
+    text-align: center;
+    color: #00ffb4;
+  }
+
+  /* Nodes container */
+  #nodesContainer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    justify-content: center;
+  }
+
+  /* Node styling */
+  .node {
+    background: rgba(0, 255, 180, 0.07);
+    border: 1.5px solid rgba(0, 255, 180, 0.3);
+    border-radius: 10px;
+    padding: 18px 26px;
+    min-width: 160px;
+    max-width: 180px;
+    text-align: center;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #00ffb4;
+    transition: background 0.3s, box-shadow 0.3s, transform 0.25s;
+    position: relative;
+  }
+
+  .node:hover:not(.ineligible):not(.selected) {
+    background: rgba(0, 255, 180, 0.15);
+    box-shadow: 0 0 12px #00ffb4;
+    transform: translateY(-4px);
+  }
+
+  .node.selected {
+    background: #00ffb4;
+    color: #111;
+    box-shadow: 0 0 18px #00ffb4;
+    cursor: default;
+    transform: translateY(-2px);
+  }
+
+  .node.highlight:not(.selected) {
+    box-shadow: 0 0 18px #00ffb4;
+  }
+
+  .node.ineligible {
+    opacity: 0.3;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  /* Tooltip styling */
+  .tooltip {
+    position: absolute;
+    background: rgba(0, 255, 180, 0.95);
+    color: #111;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    pointer-events: none;
+    white-space: nowrap;
+    box-shadow: 0 0 15px #00ffb4;
+    z-index: 10;
+    top: -40px;
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 0.2s;
+    user-select: none;
+  }
+
+  .node:hover .tooltip {
+    opacity: 1;
+  }
+
+  /* Selected Tasks container */
+  #taskContainer {
+    margin-top: 36px;
+    border: 1px solid rgba(0,255,180,0.25);
+    border-radius: 12px;
+    padding: 20px 25px;
+    background: rgba(0, 0, 0, 0.2);
+    max-height: 240px;
+    overflow-y: auto;
+    color: #00ffb4;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  #taskContainer h2 {
+    margin-bottom: 14px;
+    font-weight: 700;
+    color: #00ffb4;
+    text-align: center;
+  }
+
+  #taskList {
+    list-style: none;
+  }
+
+  #taskList li {
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(0,255,180,0.2);
+  }
+
+  /* Time bar */
+  #timeBar {
+    background: rgba(0, 255, 180, 0.07);
+    border: 1px solid rgba(0, 255, 180, 0.3);
+    border-radius: 12px;
+    height: 28px;
+    margin: 40px auto 0;
+    overflow: hidden;
+    max-width: 700px;
+  }
+
+  #timeBarFill {
+    background: #00ffb4;
+    height: 100%;
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  #timeBarText {
+    margin-top: 8px;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 2px;
+    user-select: none;
+  }
+
+  /* Buttons */
+  #startBtn {
+    margin: 30px auto 0;
+    display: block;
+    background: linear-gradient(to right, #00ffb4, #00cca0);
+    color: #111;
+    border: none;
+    padding: 14px 34px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    box-shadow: 0 0 15px rgba(0, 255, 180, 0.4);
+    text-transform: uppercase;
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+    user-select: none;
+  }
+
+  #startBtn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  #startBtn:hover:not(:disabled) {
+    background: linear-gradient(to right, #00cca0, #00ffb4);
+    box-shadow: 0 0 25px #00ffb4;
+  }
+
+  /* Scrollbar styling for taskContainer */
+  #taskContainer::-webkit-scrollbar {
+    width: 8px;
+  }
+  #taskContainer::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  #taskContainer::-webkit-scrollbar-thumb {
+    background-color: rgba(0,255,180,0.5);
+    border-radius: 8px;
+  }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    #appContainer {
+      padding: 20px 25px;
+      margin: 20px auto 40px;
+    }
+
+    #nodesContainer {
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .node {
+      min-width: 140px;
+      max-width: 160px;
+      padding: 14px 18px;
+      font-size: 0.85rem;
+    }
+
+    #timeBar {
+      max-width: 90%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="backgroundCanvas"></canvas>
+
+<div id="appContainer">
+  <h1>Learning Task Selector</h1>
+
+  <div id="nodesContainer">
+    <!-- Example nodes - Replace these with your dynamic nodes -->
+    <div class="node" data-id="1" data-eligible="true">
+      Task 1
+      <div class="tooltip">This is task 1 tooltip info</div>
+    </div>
+    <div class="node" data-id="2" data-eligible="true">
+      Task 2
+      <div class="tooltip">Tooltip for task 2</div>
+    </div>
+    <div class="node ineligible" data-id="3" data-eligible="false">
+      Task 3 (Locked)
+      <div class="tooltip">You must complete previous tasks first.</div>
+    </div>
+    <div class="node" data-id="4" data-eligible="true">
+      Task 4
+      <div class="tooltip">Task 4 details here</div>
+    </div>
+    <!-- Add more nodes as needed -->
+  </div>
+
+  <div id="taskContainer" aria-live="polite" aria-label="Selected tasks">
+    <h2>Selected Tasks</h2>
+    <ul id="taskList"></ul>
+  </div>
+
+  <div id="timeBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Time progress bar">
+    <div id="timeBarFill"></div>
+  </div>
+  <div id="timeBarText">0%</div>
+
+  <button id="startBtn" disabled>Start Learning</button>
+</div>
+
+<script>
+  // Particle network background
+  const canvas = document.getElementById('backgroundCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const points = [];
+  const POINTS_COUNT = 60;
+
+  for (let i = 0; i < POINTS_COUNT; i++) {
+    points.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.4,
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    points.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+      if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2, 0, 2 * Math.PI);
+      ctx.fillStyle = 'rgba(0,255,180,0.8)';
+      ctx.fill();
+    });
+
+    for (let i = 0; i < POINTS_COUNT; i++) {
+      for (let j = i + 1; j < POINTS_COUNT; j++) {
+        const dx = points[i].x - points[j].x;
+        const dy = points[i].y - points[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(points[i].x, points[i].y);
+          ctx.lineTo(points[j].x, points[j].y);
+          ctx.strokeStyle = `rgba(0,255,180,${1 - dist / 120})`;
+          ctx.stroke();
+        }
+      }
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+
+  // Interaction logic for nodes and selected tasks
+  const nodes = document.querySelectorAll('.node');
+  const taskList = document.getElementById('taskList');
+  const startBtn = document.getElementById('startBtn');
+  const timeBarFill = document.getElementById('timeBarFill');
+  const timeBarText = document.getElementById('timeBarText');
+
+  // State
+  let selectedTasks = new Set();
+
+  // Update selected tasks display and button state
+  function updateSelectedTasks() {
+    // Clear the list
+    taskList.innerHTML = '';
+    if (selectedTasks.size === 0) {
+      startBtn.disabled = true;
+      timeBarFill.style.width = '0%';
+      timeBarText.textContent = '0%';
+      return;
+    }
+
+    selectedTasks.forEach(id => {
+      const node = [...nodes].find(n => n.dataset.id === id);
+      if (!node) return;
+      const li = document.createElement('li');
+      li.textContent = node.textContent.trim();
+      taskList.appendChild(li);
+    });
+
+    startBtn.disabled = false;
+
+    // Simulate progress bar fill based on number of tasks selected (max 5 for example)
+    const progress = Math.min(100, (selectedTasks.size / 5) * 100);
+    timeBarFill.style.width = `${progress}%`;
+    timeBarText.textContent = `${Math.round(progress)}%`;
+  }
+
+  // Node click handler
+  nodes.forEach(node => {
+    if (node.classList.contains('ineligible')) return; // no interaction
+
+    node.addEventListener('click', () => {
+      const id = node.dataset.id;
+      if (selectedTasks.has(id)) {
+        // Deselect
+        selectedTasks.delete(id);
+        node.classList.remove('selected');
+      } else {
+        // Select
+        selectedTasks.add(id);
+        node.classList.add('selected');
+      }
+      updateSelectedTasks();
+    });
+  });
+
+  // Start button click handler
+  startBtn.addEventListener('click', () => {
+    if (selectedTasks.size === 0) return;
+    alert(`Starting learning session with tasks:\n${[...selectedTasks].join(', ')}`);
+  });
+
+  // Initialize
+  updateSelectedTasks();
+</script>
+
+</body>
+</html>
