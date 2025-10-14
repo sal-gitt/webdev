@@ -1,410 +1,239 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Adaptive Academic Plan Scheduler - Animation with Flying Nodes</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Scheduler with Dynamic Priority</title>
   <style>
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      margin: 20px;
-      background: #fafafa;
-      color: #222;
-    }
-    h1, h2 {
-      text-align: center;
-    }
-    #controls {
-      text-align: center;
-      margin-bottom: 15px;
-    }
-    button {
-      background: #1e88e5;
-      color: white;
-      border: none;
-      padding: 10px 20px;
-      margin: 0 6px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: 600;
-      transition: background-color 0.3s ease;
-    }
-    button:disabled {
-      background: #90caf9;
-      cursor: default;
-    }
-    button:hover:not(:disabled) {
-      background: #1565c0;
-    }
-    label {
-      margin: 0 10px;
-      font-weight: 600;
-    }
-    input[type=number] {
-      width: 60px;
-      padding: 3px 6px;
-      font-size: 1em;
-      border-radius: 4px;
-      border: 1px solid #ccc;
-      text-align: center;
-    }
-
-    #stepLabel {
-      text-align: center;
-      font-weight: 700;
-      font-size: 1.3em;
-      margin-bottom: 10px;
-      min-height: 1.5em;
-      color: #1e88e5;
-    }
-
-    #nodeContainer, #taskContainer {
+      font-family: Arial, sans-serif;
       display: flex;
-      flex-wrap: wrap;
       justify-content: center;
-      gap: 14px;
-      margin-bottom: 30px;
-      position: relative;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .container {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .node-container, .task-container, .code-container {
+      width: 300px;
     }
 
     .node, .task {
-      background: white;
-      border-radius: 8px;
-      box-shadow: 0 2px 7px rgb(0 0 0 / 0.12);
-      width: 220px;
-      padding: 14px 16px;
-      position: relative;
-      user-select: none;
-      transition: box-shadow 0.3s ease, border-color 0.3s ease, background-color 0.4s ease;
-    }
-
-    /* Node states */
-    .node.ineligible {
-      opacity: 0.4;
-      border: 2px solid #ccc;
-      cursor: not-allowed;
-    }
-    .node.eligible {
-      border: 2px solid #2196f3;
-      box-shadow: 0 0 12px #2196f3aa;
-      cursor: pointer;
-    }
-    .node.highlight {
-      background: #fffde7;
-      border-color: #fbc02d;
-      box-shadow: 0 0 15px #fbc02daa;
-    }
-    .node.selected {
-      background: #c8e6c9;
-      border-color: #4caf50;
-      box-shadow: 0 0 15px #4caf50aa;
-    }
-
-    .task {
-      border: 2px solid #ff9800;
-      background-color: #fff3e0;
-    }
-
-    /* Tooltip */
-    #tooltip {
-      position: fixed;
-      padding: 8px 12px;
-      background: rgba(60,60,60,0.9);
-      color: white;
+      background-color: #f4f4f4;
+      padding: 10px;
+      margin-bottom: 10px;
       border-radius: 5px;
-      font-size: 0.85em;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.15s ease;
-      max-width: 280px;
-      z-index: 9999;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
 
-    /* Time bar */
-    #timeBarContainer {
-      width: 90%;
-      max-width: 800px;
-      height: 28px;
-      background: #ddd;
-      border-radius: 15px;
-      margin: 0 auto 25px auto;
-      overflow: hidden;
-      box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
-    }
-    #timeBarFill {
-      height: 100%;
-      background-color: #4caf50;
-      width: 0%;
-      transition: width 0.6s ease;
-    }
-    #timeBarText {
-      text-align: center;
-      font-weight: 600;
-      margin-bottom: 20px;
-      color: #555;
-    }
-
-    /* Priority badge */
     .priority-badge {
-      position: absolute;
-      top: 8px;
-      right: 10px;
-      background: #fbc02d;
-      padding: 3px 8px;
-      border-radius: 15px;
-      font-weight: 700;
-      font-size: 0.85em;
-      color: #222;
+      background-color: yellow;
+      padding: 2px 8px;
+      font-size: 0.8em;
+      border-radius: 5px;
     }
 
-    /* Flying node animation */
-    .flying-node {
-      position: absolute !important;
-      z-index: 10000;
-      transition: transform 1s ease, opacity 1s ease;
-      pointer-events: none;
+    .code-snippet {
+      background-color: #1e1e1e;
+      color: #d4d4d4;
+      padding: 10px;
+      font-family: "Courier New", Courier, monospace;
+      border-radius: 5px;
+      font-size: 0.9em;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      margin-top: 10px;
+      width: 100%;
+    }
+
+    .node.selected {
+      border: 2px solid #28a745;
+    }
+
+    .node.eligible {
+      border: 2px solid #ffc107;
+    }
+
+    .node.ineligible {
+      border: 2px solid #dc3545;
     }
   </style>
 </head>
 <body>
+  <div class="container">
+    <!-- Container for Node Selection -->
+    <div class="node-container" id="node-container"></div>
 
-<h1>Adaptive Academic Plan Scheduler</h1>
+    <!-- Container for Task List -->
+    <div class="task-container" id="task-container"></div>
 
-<div id="controls" aria-label="Control panel">
-  <label for="speedInput">Learning Speed Factor (lower is faster): </label>
-  <input type="number" id="speedInput" min="0.1" max="2" step="0.1" value="1.0" aria-describedby="speedHelp" />
-  <span id="speedHelp">(e.g. 0.9 means 10% faster)</span>
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <label for="timeInput">Daily Available Time (minutes): </label>
-  <input type="number" id="timeInput" min="10" max="300" step="10" value="90" aria-describedby="timeHelp" />
-  <span id="timeHelp">(e.g. 90)</span>
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <button id="runBtn">Run Scheduler</button>
-  <button id="prevBtn" disabled>Previous Step</button>
-  <button id="nextBtn" disabled>Next Step</button>
-</div>
+    <!-- Container for Code Display -->
+    <div class="code-container" id="code-container"></div>
+  </div>
 
-<div id="stepLabel" aria-live="polite" aria-atomic="true">Step 0: Awaiting run...</div>
+  <script>
+    // Node Data (Each node represents a task)
+    const nodesData = [
+      { id: 1, title: 'Node 1', basePriority: 3, estimatedTime: 45, instructorTagged: true, prerequisites: [] },
+      { id: 2, title: 'Node 2', basePriority: 2, estimatedTime: 30, instructorTagged: false, prerequisites: [1] },
+      { id: 3, title: 'Node 3', basePriority: 1, estimatedTime: 15, instructorTagged: true, prerequisites: [1, 2] },
+      { id: 4, title: 'Node 4', basePriority: 4, estimatedTime: 60, instructorTagged: false, prerequisites: [] },
+    ];
 
-<h2>Learning Nodes</h2>
-<div id="nodeContainer" aria-label="Learning nodes"></div>
+    // DOM Elements
+    const nodeContainer = document.getElementById('node-container');
+    const taskContainer = document.getElementById('task-container');
+    const codeContainer = document.getElementById('code-container');
 
-<div id="timeBarText" aria-live="polite" aria-atomic="true"></div>
-<div id="timeBarContainer" aria-label="Time budget progress bar">
-  <div id="timeBarFill"></div>
-</div>
+    // Array to track selected tasks
+    let selectedTasks = [];
 
-<h2>Selected Tasks for Today</h2>
-<div id="taskContainer" aria-label="Selected tasks"></div>
+    // Function to calculate priority dynamically
+    function calculatePriority(nodeData) {
+      let priority = nodeData.basePriority;
+      let priorityAdjustments = [];
 
-<div id="tooltip" role="tooltip"></div>
-
-<script>
-(() => {
-  // Sample nodes data
-  const nodesData = [
-    {
-      id: "N1", title: "Intro to Algebra", basePriority: 10, prerequisites: [],
-      completed: false, instructorTagged: false, difficultyScore: 3, estimatedTime: 30
-    },
-    {
-      id: "N2", title: "Linear Equations", basePriority: 8, prerequisites: ["N1"],
-      completed: false, instructorTagged: true, difficultyScore: 5, estimatedTime: 40
-    },
-    {
-      id: "N3", title: "Quadratic Equations", basePriority: 7, prerequisites: ["N2"],
-      completed: false, instructorTagged: false, difficultyScore: 7, estimatedTime: 45
-    },
-    {
-      id: "N4", title: "Algebra Review", basePriority: 5, prerequisites: ["N1", "N2", "N3"],
-      completed: false, instructorTagged: false, difficultyScore: 4, estimatedTime: 20
-    }
-  ];
-
-  const nodeContainer = document.getElementById('nodeContainer');
-  const taskContainer = document.getElementById('taskContainer');
-  const stepLabel = document.getElementById('stepLabel');
-  const tooltip = document.getElementById('tooltip');
-  const runBtn = document.getElementById('runBtn');
-  const prevBtn = document.getElementById('prevBtn');
-  const nextBtn = document.getElementById('nextBtn');
-  const timeBarFill = document.getElementById('timeBarFill');
-  const timeBarText = document.getElementById('timeBarText');
-  const speedInput = document.getElementById('speedInput');
-  const timeInput = document.getElementById('timeInput');
-
-  let nodes = [];
-  let currentStep = 0;
-  let eligibleNodes = [];
-  let prioritizedNodes = [];
-  let selectedTasks = [];
-  let timeBudget = 0;
-  let timeUsed = 0;
-  let animationRunning = false;
-
-  // Steps for animation flow
-  const steps = [
-    { label: "Step 1: Load and Display Nodes", func: stepLoadNodes },
-    { label: "Step 2: Check Prerequisites and Eligibility", func: stepCheckPrerequisites },
-    { label: "Step 3: Prioritize Tasks", func: stepPrioritizeTasks },
-    { label: "Step 4: Animate Node Selection and Time Allocation", func: stepAnimateNodeSelection },
-    { label: "Step 5: Complete", func: stepComplete },
-  ];
-
-  // Function to create nodes
-  function createNodeElement(nodeData) {
-    const nodeElem = document.createElement('div');
-    nodeElem.classList.add('node');
-    nodeElem.dataset.nodeId = nodeData.id;
-    nodeElem.innerHTML = `
-      <h4>${nodeData.title}</h4>
-      <p><strong>Priority:</strong> ${nodeData.basePriority}</p>
-      <p><strong>Estimated Time:</strong> ${nodeData.estimatedTime} min</p>
-      ${nodeData.instructorTagged ? '<div class="priority-badge">Instructor Tagged</div>' : ''}
-    `;
-
-    nodeElem.addEventListener('click', () => handleNodeSelection(nodeData));
-
-    nodeContainer.appendChild(nodeElem);
-    nodes.push(nodeElem);
-  }
-
-  // Load and display nodes
-  function stepLoadNodes() {
-    nodesData.forEach((nodeData) => createNodeElement(nodeData));
-    stepLabel.innerText = steps[currentStep].label;
-    runBtn.disabled = true;
-    nextBtn.disabled = false;
-  }
-
-  // Check prerequisites and eligibility
-  function stepCheckPrerequisites() {
-    nodesData.forEach((nodeData, index) => {
-      const nodeElem = nodes[index];
-      const isEligible = nodeData.prerequisites.every((preId) => {
-        return selectedTasks.some((task) => task.id === preId);
-      });
-
-      if (isEligible) {
-        nodeElem.classList.add('eligible');
-        eligibleNodes.push(nodeData);
-      } else {
-        nodeElem.classList.add('ineligible');
+      // Step 1: Adjust priority based on instructor-tagged status
+      if (nodeData.instructorTagged) {
+        priority += 1;
+        priorityAdjustments.push('Instructor Tagged: +1');
       }
-    });
-    stepLabel.innerText = steps[currentStep].label;
-    nextBtn.disabled = false;
+
+      // Step 2: Adjust priority based on estimated time
+      if (nodeData.estimatedTime > 40) {
+        priority += 2;
+        priorityAdjustments.push('Estimated Time > 40 min: +2');
+      }
+
+      // Step 3: Adjust priority based on prerequisites
+      if (nodeData.prerequisites.length > 0) {
+        priority -= 1;
+        priorityAdjustments.push('Has Prerequisites: -1');
+      }
+
+      return { priority, adjustments: priorityAdjustments };
+    }
+
+    // Function to create and display each node with dynamic priority
+    function createNodeElement(nodeData) {
+      const nodeElem = document.createElement('div');
+      nodeElem.classList.add('node');
+      nodeElem.dataset.nodeId = nodeData.id;
+
+      const { priority, adjustments } = calculatePriority(nodeData);
+
+      nodeElem.innerHTML = `
+        <h4>${nodeData.title}</h4>
+        <p><strong>Priority:</strong> ${priority}</p>
+        <p><strong>Estimated Time:</strong> ${nodeData.estimatedTime} min</p>
+        ${nodeData.instructorTagged ? '<div class="priority-badge">Instructor Tagged</div>' : ''}
+        <p><strong>Adjustments:</strong><br> ${adjustments.join('<br>')}</p>
+      `;
+
+      nodeElem.addEventListener('click', () => handleNodeSelection(nodeData, nodeElem));
+
+      nodeContainer.appendChild(nodeElem);
+    }
+
+    // Function to display the detailed backend code snippet
+    function showCodeSnippet(nodeData) {
+      const { priority, adjustments } = calculatePriority(nodeData);
+      const adjustmentDetails = adjustments.map(adjustment => `// ${adjustment}`).join('\n');
+
+      const codeSnippet = `
+/*
+ * Step 1: Create the Node Class with necessary properties
+ */
+class Node {
+  constructor(id, title, basePriority, estimatedTime, prerequisites = [], instructorTagged = false) {
+    this.id = id;
+    this.title = title;
+    this.basePriority = basePriority;
+    this.estimatedTime = estimatedTime;
+    this.prerequisites = prerequisites;
+    this.instructorTagged = instructorTagged;
+    this.priority = this.calculatePriority(); // Priority calculation is done here
   }
 
-  // Prioritize and prepare tasks for selection
-  function stepPrioritizeTasks() {
-    eligibleNodes = eligibleNodes.sort((a, b) => b.basePriority - a.basePriority);
-    stepLabel.innerText = steps[currentStep].label;
-    nextBtn.disabled = false;
+  calculatePriority() {
+    let priority = this.basePriority;
+    let adjustments = [];
+
+    /*
+     * Step 2: Adjust priority based on instructorTagged status
+     */
+    if (this.instructorTagged) {
+      priority += 1; // Instructor tagged tasks are considered more important
+      adjustments.push('Instructor Tagged: +1');
+    }
+
+    /*
+     * Step 3: Adjust priority based on the estimated time
+     */
+    if (this.estimatedTime > 40) {
+      priority += 2; // Tasks taking more time are given higher priority
+      adjustments.push('Estimated Time > 40 min: +2');
+    }
+
+    /*
+     * Step 4: Adjust priority based on prerequisites
+     */
+    if (this.prerequisites.length > 0) {
+      priority -= 1; // Tasks with prerequisites are slightly deprioritized
+      adjustments.push('Has Prerequisites: -1');
+    }
+
+    /*
+     * Step 5: Return the final priority and adjustments
+     */
+    return { priority, adjustments };
   }
+}
 
-  // Animate the node selection and allocate time
-  function stepAnimateNodeSelection() {
-    let totalTimeAllocated = 0;
+/*
+ * Step 6: Instantiate a Node and calculate priority
+ */
+const node = new Node(${nodeData.id}, '${nodeData.title}', ${nodeData.basePriority}, ${nodeData.estimatedTime}, ${JSON.stringify(nodeData.prerequisites)}, ${nodeData.instructorTagged});
+node.priority = ${priority};
 
-    eligibleNodes.forEach((nodeData, index) => {
-      if (totalTimeAllocated >= timeBudget) return;
+/*
+ * Adjustments applied to the task:
+ */
+${adjustmentDetails}
+`;
 
-      const nodeElem = nodesData.find((data) => data.id === nodeData.id);
-      const node = document.querySelector(`[data-node-id="${nodeData.id}"]`);
+      codeContainer.innerHTML = `<div class="code-snippet">${codeSnippet}</div>`;
+    }
 
-      if (node && !node.classList.contains('selected')) {
-        node.classList.add('selected');
+    // Function to handle node selection and show the backend code
+    function handleNodeSelection(nodeData, nodeElem) {
+      if (!nodeElem.classList.contains('selected')) {
+        nodeElem.classList.add('selected');
         selectedTasks.push(nodeData);
-
-        // Animation of node flying to selected task container
-        const flyingNode = node.cloneNode(true);
-        flyingNode.classList.add('flying-node');
-        document.body.appendChild(flyingNode);
-
-        const taskPosition = taskContainer.getBoundingClientRect();
-        const nodePosition = node.getBoundingClientRect();
-
-        flyingNode.style.left = `${nodePosition.left}px`;
-        flyingNode.style.top = `${nodePosition.top}px`;
-
-        // Set a transition to fly to the task container
-        setTimeout(() => {
-          flyingNode.style.transform = `translate(${taskPosition.left - nodePosition.left}px, ${taskPosition.top - nodePosition.top}px)`;
-          flyingNode.style.opacity = '0';
-        }, 0);
-
-        // Update the time used after the animation ends
-        setTimeout(() => {
-          flyingNode.remove();
-          totalTimeAllocated += nodeData.estimatedTime;
-          timeUsed = totalTimeAllocated;
-          updateTimeBar();
-        }, 1000);
+        showCodeSnippet(nodeData); // Show the backend code when a node is selected
 
         // Add the task to the task container
         const taskElem = document.createElement('div');
         taskElem.classList.add('task');
         taskElem.innerHTML = `
           <h4>${nodeData.title}</h4>
+          <p><strong>Priority:</strong> ${calculatePriority(nodeData).priority}</p>
           <p><strong>Estimated Time:</strong> ${nodeData.estimatedTime} min</p>
         `;
         taskContainer.appendChild(taskElem);
       }
-    });
-
-    stepLabel.innerText = steps[currentStep].label;
-    nextBtn.disabled = true; // Finish animation
-  }
-
-  // Update the time bar
-  function updateTimeBar() {
-    const percent = (timeUsed / timeBudget) * 100;
-    timeBarFill.style.width = `${Math.min(percent, 100)}%`;
-    timeBarText.innerText = `Time used: ${timeUsed} / ${timeBudget} minutes`;
-  }
-
-  // Complete the process
-  function stepComplete() {
-    stepLabel.innerText = "Step 5: Completion! You've completed your tasks.";
-    prevBtn.disabled = false;
-    nextBtn.disabled = true;
-    runBtn.disabled = false;
-  }
-
-  // Handle node selection
-  function handleNodeSelection(nodeData) {
-    const nodeElem = nodes.find((elem) => elem.dataset.nodeId === nodeData.id);
-    if (nodeElem.classList.contains('eligible')) {
-      nodeElem.classList.add('highlight');
-      eligibleNodes.push(nodeData);
     }
-  }
 
-  // Event listeners
-  runBtn.addEventListener('click', () => {
-    currentStep = 0;
-    stepLoadNodes();
-  });
-
-  prevBtn.addEventListener('click', () => {
-    if (currentStep > 0) {
-      currentStep--;
-      steps[currentStep].func();
-    }
-  });
-
-  nextBtn.addEventListener('click', () => {
-    if (currentStep < steps.length - 1) {
-      currentStep++;
-      steps[currentStep].func();
-    }
-  });
-
-  // Initialize
-  stepLabel.innerText = "Step 0: Awaiting run...";
-})();
-</script>
-
+    // Initialize and display nodes
+    nodesData.forEach(createNodeElement);
+  </script>
 </body>
 </html>
