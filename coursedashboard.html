@@ -2,136 +2,179 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet" />
   <style>
-    /* Reset */
+    /* Reset & base styles */
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
     }
-
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: #f0f2f5;
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      background: radial-gradient(circle at top left, #0a0a0a, #141414, #000);
+      color: #00ffb4;
       display: flex;
       justify-content: center;
-      align-items: center;
-      height: 100vh;
-      padding: 1rem;
+      align-items: flex-start;
+      padding: 2rem;
     }
 
-    /* Dashboard Container */
     .dashboard {
+      width: 100%;
+      max-width: 900px;
+      padding: 2rem;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(10px);
-      border-radius: 12px;
-      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
-      padding: 2rem;
-      width: 80%;
-      max-width: 1200px;
-      height: 80%;
+      gap: 2.5rem;
+      background: rgba(0, 255, 180, 0.07);
+      border-radius: 16px;
+      box-shadow: 0 0 40px rgba(0, 255, 180, 0.3);
+      border: 1px solid rgba(0, 255, 180, 0.3);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
     }
 
-    /* Top Section */
-    .top-section {
+    .top-section, .bottom-section {
       display: flex;
-      justify-content: space-between;
-      width: 100%;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .top-section {
+      justify-content: space-around;
+    }
+    .bottom-section {
+      justify-content: center;
     }
 
-    /* Circular Progress Bar */
-    .progress-container {
+    /* Glass card style for neon theme */
+    .glass-card {
       position: relative;
-      width: 150px;
-      height: 150px;
-      cursor: pointer;
-      transition: transform 0.3s ease;
+      background: rgba(0, 255, 180, 0.15);
+      border-radius: 16px;
+      box-shadow: 0 0 20px rgba(0, 255, 180, 0.6);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(0, 255, 180, 0.5);
+      padding: 1.5rem;
+      color: #00ffb4;
+      overflow: hidden;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .glass-card:hover {
+      transform: translateY(-6px) perspective(600px) rotateX(1deg) rotateY(1deg);
+      box-shadow: 0 0 30px #00ffb4, 0 0 60px #00ffb4;
+    }
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle at top left,
+                 rgba(0, 255, 180, 0.3),
+                 rgba(0, 255, 180, 0) 60%);
+      pointer-events: none;
+      transition: transform 0.5s ease, opacity 0.5s ease;
+      opacity: 0.6;
+      transform: translate(0,0) scale(0.8);
+      border-radius: 16px;
+    }
+    .glass-card:hover::before {
+      opacity: 0.9;
+      transform: translate(20px, 20px) scale(1);
+    }
+    .glass-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml;utf8,\
+        <svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' opacity='0.04'>\
+        <filter id='noise'><feTurbulence type='fractalNoise' baseFrequency='0.8'/></filter>\
+        <rect width='100%' height='100%' filter='url(#noise)' fill='#00ffb4'/></svg>");
+      pointer-events: none;
+      border-radius: 16px;
     }
 
+    /* Progress Card */
+    .progress-card {
+      width: 200px;
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #00ffb4;
+    }
     .progress-ring {
       position: relative;
-      width: 100%;
-      height: 100%;
     }
-
-    .progress-ring__circle {
+    .progress-ring svg {
       transform: rotate(-90deg);
-      transition: stroke-dashoffset 0.35s;
-      stroke-linecap: round;
     }
-
+    .progress-ring__circle {
+      stroke: #00ffb4;
+      stroke-width: 10;
+      fill: transparent;
+      transition: stroke-dashoffset 0.5s;
+      transform-origin: center;
+    }
     .progress-text {
       position: absolute;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      font-size: 1.5rem;
-      font-weight: bold;
-      color: #4a90e2;
+      font-family: 'Orbitron', monospace, sans-serif;
+      font-weight: 700;
+      font-size: 1.4rem;
+      letter-spacing: 0.05em;
+      color: #00ffb4;
+      pointer-events: none;
       user-select: none;
     }
 
-    /* Progress ring pulse on hover */
-    .progress-container:hover {
-      animation: pulse 1.5s infinite ease-in-out;
-      box-shadow:
-        inset 0 0 15px rgba(74,144,226,0.6),
-        0 6px 20px rgba(74,144,226,0.45);
-      transform: scale(1.08);
+    /* Activity Graph Card */
+    .activity-card {
+      flex: 1;
+      min-width: 260px;
+      background: rgba(0, 255, 180, 0.1);
+      border-radius: 16px;
+      padding: 1rem;
+      box-shadow: 0 0 30px rgba(0, 255, 180, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(0, 255, 180, 0.4);
     }
 
-    @keyframes pulse {
-      0%, 100% {
-        box-shadow:
-          inset 0 0 15px rgba(74,144,226,0.6),
-          0 6px 20px rgba(74,144,226,0.45);
-      }
-      50% {
-        box-shadow:
-          inset 0 0 25px rgba(74,144,226,0.85),
-          0 10px 35px rgba(74,144,226,0.7);
-      }
-    }
-
-    /* Activity Graph */
-    .activity-graph {
-      width: 60%;
-      height: 300px;
-    }
-
-    /* Bottom Section */
-    .bottom-section {
+    /* To‑Do List Card */
+    .todo-card {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(0, 255, 180, 0.15);
+      border-radius: 16px;
+      padding: 1.8rem;
+      box-shadow: 0 0 30px rgba(0, 255, 180, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(0, 255, 180, 0.5);
+      color: #00ffb4;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      width: 100%;
-      height: 50%;
-      margin-top: 2rem;
+      gap: 1rem;
     }
-
-    /* To-Do List */
-    .todo-list-container {
-      background: rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(10px);
-      border-radius: 8px;
-      padding: 1rem;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-      margin-bottom: 1rem;
-      width: 100%;
+    .todo-card h3 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #00ffb4;
+      font-family: 'Inter', sans-serif;
     }
-
     #todoList {
       list-style: none;
-      margin-bottom: 1rem;
+      flex-grow: 1;
+      overflow-y: auto;
     }
-
-    /* To-Do list item fade-in and check-off */
     #todoList li {
       opacity: 0;
       transform: translateX(-15px);
@@ -140,126 +183,82 @@
       cursor: pointer;
       user-select: none;
       padding: 0.5rem;
-      border-bottom: 1px solid #ddd;
+      border-bottom: 1px solid rgba(0,255,180,0.3);
       transition: background-color 0.3s ease, color 0.3s ease;
-      border-radius: 4px;
     }
-
     @keyframes fadeInSlide {
       to {
         opacity: 1;
         transform: translateX(0);
       }
     }
-
-    /* Checked task style */
     #todoList li.completed {
       text-decoration: line-through;
-      color: #888;
-      background: rgba(74, 144, 226, 0.1);
+      color: #88ffcc;
+      background: rgba(0, 255, 180, 0.1);
     }
-
-    /* Checkmark animation */
     #todoList li.completed::after {
       content: "✓";
       position: absolute;
       right: 15px;
       top: 50%;
       transform: translateY(-50%) scale(0);
-      color: #4a90e2;
+      color: #00ffb4;
       font-weight: 700;
       animation: checkmarkPop 0.3s forwards;
     }
-
     @keyframes checkmarkPop {
       to {
         transform: translateY(-50%) scale(1);
       }
     }
-
-    /* Input and Add Task button */
     #newTask {
-      width: 80%;
+      width: 100%;
       padding: 0.5rem;
-      margin-right: 0.5rem;
-      border: 1px solid #ddd;
+      border: 1px solid rgba(0,255,180,0.5);
       border-radius: 4px;
+      background: rgba(0, 255, 180, 0.02);
+      color: #00ffb4;
       transition: box-shadow 0.3s ease;
     }
-
     #newTask:focus {
-      background: rgba(255 255 255 / 0.6);
-      box-shadow: 0 0 10px 2px #4a90e2;
+      box-shadow: 0 0 10px 2px #00ffb4;
       outline: none;
     }
-
     #addTaskBtn {
       padding: 0.5rem 1rem;
-      background-color: #4a90e2;
-      color: white;
+      background-color: #00ffb4;
+      color: #000;
       border: none;
       border-radius: 4px;
       cursor: pointer;
       transition: transform 0.1s ease, box-shadow 0.3s ease;
     }
-
-    /* Add Task button press scale */
     #addTaskBtn:active {
       transform: scale(0.95);
-      box-shadow: 0 4px 10px rgba(53, 122, 189, 0.6);
+      box-shadow: 0 4px 10px rgba(0,255,180,0.6);
     }
 
-    /* Task Bar */
-    .task-bar {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      width: 100%;
-    }
-
-    .task-bar-item {
-      display: flex;
-      align-items: center;
-      background: rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(10px);
-      border-radius: 8px;
-      padding: 0.5rem;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
-      cursor: default;
-    }
-
-    /* Task bar items hover scale and shadow */
-    .task-bar-item:hover {
-      transform: scale(1.03);
-      box-shadow: 0 12px 32px rgba(74, 144, 226, 0.25);
-    }
-
-    .task-bar-icon {
-      margin-right: 0.5rem;
-      font-size: 1.2rem;
-      user-select: none;
-    }
-
-    .task-bar-text {
-      font-size: 1rem;
-      user-select: none;
+    @media (max-width: 640px) {
+      .top-section, .bottom-section {
+        flex-direction: column;
+        align-items: center;
+      }
+      .progress-card, .activity-card, .todo-card {
+        width: 100%;
+        max-width: none;
+      }
     }
   </style>
 </head>
 <body>
   <div class="dashboard">
-    <!-- Circular Progress Bar and Daily Activity Graph (Top Half) -->
     <div class="top-section">
-      <!-- Circular Progress Bar -->
-      <div class="progress-container" aria-label="Progress ring showing completion percentage" role="img">
+      <div class="progress-card glass-card">
         <div class="progress-ring">
-          <svg width="120" height="120" viewBox="0 0 120 120">
+          <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
             <circle
               class="progress-ring__circle"
-              stroke="#4a90e2"
-              stroke-width="10"
-              fill="transparent"
               r="52"
               cx="60"
               cy="60"
@@ -271,20 +270,15 @@
         </div>
       </div>
 
-      <!-- Daily Activity Graph -->
-      <div class="activity-graph">
-        <canvas id="activityChart" aria-label="Line chart showing daily activity level" role="img"></canvas>
+      <div class="activity-card glass-card">
+        <canvas id="activityChart" aria-label="Weekly activity line graph" role="img"></canvas>
       </div>
     </div>
 
-    <!-- To-Do List and Task Bar (Bottom Half) -->
     <div class="bottom-section">
-      <!-- To-Do List -->
-      <div class="todo-list-container">
+      <section class="todo-card glass-card" aria-label="TODAY'S TASKS">
         <h3>Today's Tasks</h3>
-        <ul id="todoList" aria-live="polite" aria-atomic="true">
-          <!-- Tasks will be dynamically added here -->
-        </ul>
+        <ul id="todoList" aria-live="polite" aria-atomic="true"></ul>
         <input
           type="text"
           id="newTask"
@@ -293,171 +287,143 @@
           autocomplete="off"
         />
         <button id="addTaskBtn" aria-label="Add task button">Add Task</button>
-      </div>
-
-      <!-- Task Bar -->
-      <div class="task-bar" aria-label="Task bar showing current assignments">
-        <div class="task-bar-item">
-          <span class="task-bar-icon" aria-hidden="true">📝</span>
-          <span class="task-bar-text">Lesson Review: Math Chapter 5</span>
-        </div>
-        <div class="task-bar-item">
-          <span class="task-bar-icon" aria-hidden="true">📅</span>
-          <span class="task-bar-text">Class Test: Physics on Friday</span>
-        </div>
-        <div class="task-bar-item">
-          <span class="task-bar-icon" aria-hidden="true">📊</span>
-          <span class="task-bar-text">Internal Assessment: Chemistry</span>
-        </div>
-      </div>
+      </section>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-  // ======== Circular Progress Bar Setup ========
-  const circle = document.querySelector('.progress-ring__circle');
-  const radius = circle.r.baseVal.value;
-  const circumference = 2 * Math.PI * radius;
-  const progressText = document.querySelector('.progress-text');
+  <script>
+    // ======== Circular Progress Bar Setup ========
+    const circle = document.querySelector('.progress-ring__circle');
+    const radius = circle.r.baseVal.value;
+    const circumference = 2 * Math.PI * radius;
 
-  circle.style.strokeDasharray = circumference;
-  circle.style.strokeDashoffset = circumference;
+    circle.style.strokeDasharray = circumference;
+    circle.style.strokeDashoffset = circumference;
 
-  function setProgress(progress) {
-    const offset = circumference - (progress / 100) * circumference;
-    circle.style.strokeDashoffset = offset;
-    progressText.textContent = `${progress}%`;
-  }
+    const progressText = document.querySelector('.progress-text');
 
-  // ======== Update Progress Bar Based on Completed Tasks ========
-  function updateProgressBar() {
-    const tasks = todoList.querySelectorAll('li');
-    const completedTasks = todoList.querySelectorAll('li.completed');
-    const progress = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
-    setProgress(progress);
-  }
+    function setProgress(progress) {
+      const offset = circumference - (progress / 100) * circumference;
+      circle.style.strokeDashoffset = offset;
+      progressText.textContent = `${progress}%`;
+    }
 
-  // ======== To-Do List Functionality ========
-  const todoList = document.getElementById('todoList');
-  const addTaskBtn = document.getElementById('addTaskBtn');
-  const newTaskInput = document.getElementById('newTask');
+    // ======== To-Do List Functionality ========
+    const todoList = document.getElementById('todoList');
+    const addTaskBtn = document.getElementById('addTaskBtn');
+    const newTaskInput = document.getElementById('newTask');
 
-  function saveTasks() {
-    const tasks = Array.from(todoList.children).map(li => ({
-      text: li.textContent.replace("✓", "").trim(),
-      completed: li.classList.contains('completed')
-    }));
-    localStorage.setItem('tasks', JSON.stringify(tasks));
-  }
+    function saveTasks() {
+      const tasks = Array.from(todoList.children).map(li => ({
+        text: li.textContent.replace("✓", "").trim(),
+        completed: li.classList.contains('completed')
+      }));
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
 
-  function addTask(taskText, completed = false) {
-    const li = document.createElement('li');
-    li.textContent = taskText;
-    if (completed) li.classList.add('completed');
-    
-    li.addEventListener('click', () => {
-      li.classList.toggle('completed');
+    function addTask(taskText, completed = false) {
+      const li = document.createElement('li');
+      li.textContent = taskText;
+      if (completed) li.classList.add('completed');
+
+      li.addEventListener('click', () => {
+        li.classList.toggle('completed');
+        updateProgressBar();
+        saveTasks();
+      });
+
+      li.style.opacity = '0';
+      li.style.transform = 'translateX(-15px)';
+      todoList.appendChild(li);
+      requestAnimationFrame(() => {
+        li.style.opacity = '1';
+        li.style.transform = 'translateX(0)';
+      });
+
       updateProgressBar();
       saveTasks();
+    }
+
+    function loadTasks() {
+      const saved = JSON.parse(localStorage.getItem('tasks') || '[]');
+      saved.forEach(task => addTask(task.text, task.completed));
+    }
+
+    addTaskBtn.addEventListener('click', () => {
+      const taskText = newTaskInput.value.trim();
+      if (taskText) {
+        addTask(taskText);
+        newTaskInput.value = '';
+      }
+    });
+    newTaskInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addTaskBtn.click();
+      }
     });
 
-    // Animate fade-in
-    li.style.opacity = '0';
-    li.style.transform = 'translateX(-15px)';
-    todoList.appendChild(li);
-    requestAnimationFrame(() => {
-      li.style.opacity = '1';
-      li.style.transform = 'translateX(0)';
-    });
-
-    updateProgressBar();
-    saveTasks();
-  }
-
-  function loadTasks() {
-    const saved = JSON.parse(localStorage.getItem('tasks') || '[]');
-    saved.forEach(task => addTask(task.text, task.completed));
-  }
-
-  // Add Task Button
-  addTaskBtn.addEventListener('click', () => {
-    const taskText = newTaskInput.value.trim();
-    if (taskText) {
-      addTask(taskText);
-      newTaskInput.value = '';
+    function updateProgressBar() {
+      const tasks = todoList.querySelectorAll('li');
+      const completedTasks = todoList.querySelectorAll('li.completed');
+      const progress = tasks.length ? Math.round((completedTasks.length / tasks.length) * 100) : 0;
+      setProgress(progress);
     }
-  });
 
-  // Enter Key to Add
-  newTaskInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      addTaskBtn.click();
+    // ======== Activity Chart ========
+    const ctx = document.getElementById('activityChart').getContext('2d');
+    function generateRandomData() {
+      return Array.from({ length: 7 }, () => Math.floor(Math.random() * 101));
     }
-  });
-
-  // ======== Activity Chart (Randomized) ========
-  const ctx = document.getElementById('activityChart').getContext('2d');
-
-  function generateRandomData() {
-    return Array.from({ length: 7 }, () => Math.floor(Math.random() * 101));
-  }
-
-  const activityChart = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-      datasets: [{
-        label: 'Activity Level',
-        data: generateRandomData(),
-        borderColor: 'rgba(59, 130, 246, 1)',
-        backgroundColor: 'rgba(59, 130, 246, 0.2)',
-        fill: true,
-        tension: 0.4,
-        pointRadius: 5,
-        pointHoverRadius: 7,
-        borderWidth: 3,
-      }]
-    },
-    options: {
-      responsive: true,
-      scales: {
-        y: {
-          beginAtZero: true,
-          max: 110,
-          grid: {
-            color: '#e0e7ff'
-          },
-          ticks: {
-            color: '#2563eb',
-            font: { weight: '600', size: 13 }
+    const activityChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        datasets: [{
+          label: 'Activity Level',
+          data: generateRandomData(),
+          fill: false,
+          borderColor: 'rgba(0, 255, 180, 1)',
+          borderWidth: 2,
+          tension: 0,
+          pointRadius: 5,
+          pointBackgroundColor: 'rgba(0, 255, 180, 1)',
+          pointHoverRadius: 7,
+          pointHoverBackgroundColor: '#00ffb4',
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            mode: 'nearest',
+            intersect: false,
+            backgroundColor: 'rgba(0,255,180,0.9)',
+            titleColor: '#000',
+            bodyColor: '#000',
+            cornerRadius: 6,
+            caretSize: 6,
           }
         },
-        x: {
-          grid: {
-            display: false
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: 'rgba(0,255,180,0.1)' },
+            ticks: { color: '#00ffb4', stepSize: 10, maxTicksLimit: 6 }
           },
-          ticks: {
-            color: '#2563eb',
-            font: { weight: '600', size: 13 }
-          }
-        }
-      },
-      plugins: {
-        legend: {
-          labels: {
-            color: '#2563eb',
-            font: { weight: '700', size: 15 }
+          x: {
+            grid: { display: false },
+            ticks: { color: '#00ffb4' }
           }
         }
       }
-    }
-  });
+    });
 
-  // ======== Load Initial Tasks and Progress ========
-  loadTasks();
-</script>
+    // ======== Load initial tasks & progress ========
+    loadTasks();
+  </script>
 </body>
 </html>
